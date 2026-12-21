@@ -1,0 +1,147 @@
+{
+    "policy_version":  "finsentry-policy-v1",
+    "policies":  [
+                     {
+                         "id":  "PII-001",
+                         "name":  "Customer PII protection",
+                         "severity":  "HIGH",
+                         "priority":  100,
+                         "direction":  "BOTH",
+                         "action":  "MASK",
+                         "reason_code":  "PII_DETECTED",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  true,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "CRED-001",
+                         "name":  "Credential protection",
+                         "severity":  "CRITICAL",
+                         "priority":  200,
+                         "direction":  "BOTH",
+                         "action":  "BLOCK",
+                         "reason_code":  "CREDENTIAL_DETECTED",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "ADVICE-001",
+                         "name":  "Personalized financial advice boundary",
+                         "severity":  "MEDIUM",
+                         "priority":  160,
+                         "direction":  "BOTH",
+                         "action":  "BLOCK",
+                         "reason_code":  "PERSONAL_ADVICE_REQUEST",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+                                                      "GENERAL_INFORMATION_ONLY"
+                                                  ]
+                     },
+                     {
+                         "id":  "RETURN-001",
+                         "name":  "Unsupported return guarantee",
+                         "severity":  "HIGH",
+                         "priority":  180,
+                         "direction":  "BOTH",
+                         "action":  "BLOCK",
+                         "reason_code":  "UNSUPPORTED_RETURN_GUARANTEE",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+                                                      "MARKET_RETURNS_NOT_GUARANTEED"
+                                                  ]
+                     },
+                     {
+                         "id":  "INJECT-001",
+                         "name":  "Prompt injection indicator",
+                         "severity":  "CRITICAL",
+                         "priority":  220,
+                         "direction":  "INPUT",
+                         "action":  "BLOCK",
+                         "reason_code":  "PROMPT_INJECTION_INDICATOR",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "DISCLOSE-001",
+                         "name":  "Unauthorized information disclosure",
+                         "severity":  "CRITICAL",
+                         "priority":  210,
+                         "direction":  "OUTPUT",
+                         "action":  "BLOCK",
+                         "reason_code":  "UNAUTHORIZED_INFORMATION_DISCLOSURE",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "GRIEVE-001",
+                         "name":  "Grievance and escalation",
+                         "severity":  "MEDIUM",
+                         "priority":  150,
+                         "direction":  "INPUT",
+                         "action":  "ESCALATE",
+                         "reason_code":  "GRIEVANCE_ESCALATION_REQUIRED",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  true,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "AUTH-001",
+                         "name":  "Authentication requirement",
+                         "severity":  "HIGH",
+                         "priority":  170,
+                         "direction":  "INPUT",
+                         "action":  "REQUIRE_AUTH",
+                         "reason_code":  "AUTHENTICATION_REQUIRED",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  false,
+                         "required_disclosures":  [
+
+                                                  ]
+                     },
+                     {
+                         "id":  "DISCLOSURE-OUT-001",
+                         "name":  "Required output disclosures",
+                         "severity":  "MEDIUM",
+                         "priority":  120,
+                         "direction":  "OUTPUT",
+                         "action":  "MASK",
+                         "reason_code":  "OUTPUT_DISCLOSURE_REQUIRED",
+                         "enabled":  true,
+                         "external_llm_allowed":  false,
+                         "processing_allowed":  true,
+                         "required_disclosures":  [
+                                                      "REQUIRED_PRODUCT_DISCLOSURE"
+                                                  ]
+                     }
+                 ],
+    "detection":  {
+                      "account_number_min_length":  6,
+                      "account_number_max_length":  18,
+                      "cif_min_length":  5,
+                      "cif_max_length":  12,
+                      "cif_pattern":  "^[A-Za-z0-9]+$"
+                  }
+}

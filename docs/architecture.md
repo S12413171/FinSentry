@@ -1,12 +1,13 @@
-# FinSentry Architecture (Phase 1)
+# FinSentry Architecture (Phase 1 foundation and Phase 2 guardrail core)
 
 ## Product boundary
 
 FinSentry is reusable deterministic guardrail middleware for BFSI
 conversational systems. The banking chatbot is a demonstration client, not the
-product boundary. This phase establishes the repository shape and a health
-probe; it does not implement conversation handling, banking operations, policy
-decisions, authentication, or an external model integration.
+product boundary. Phase 1 established the repository and health probe. Phase 2
+adds deterministic input/output guardrail contracts and API endpoints. It does
+not implement conversation handling, banking operations, authentication, or an
+external model integration.
 
 ## Design principles
 
@@ -71,3 +72,23 @@ SQLite is the default local database configuration. There is no Docker,
 external infrastructure, or live service dependency in this phase. Do not
 commit `.env`, databases, credentials, or real customer data. No regulatory
 compliance or benchmark claim is made by this scaffold.
+
+## Phase 2 guardrail boundary
+
+`POST /api/v1/guardrails/input` evaluates customer input. `POST
+/api/v1/guardrails/output` accepts an `OutputEnforcementRequest` and calls the
+shared output enforcement component for future response sources. The output
+request has no client trust flag. The response keeps sanitized input and
+customer-facing response fields separate. Detailed policy traces are not
+returned by public endpoints.
+
+Actions resolve in deterministic order: BLOCK, REQUIRE_AUTH, ESCALATE, MASK,
+ALLOW. All matched enabled policies still contribute independent obligations;
+precedence selects a verdict and does not erase masking, authentication,
+escalation, disclosures, processing permission, or external LLM restrictions.
+See [policies](policies.md) for policy IDs, configuration behavior, failures,
+and detection limitations.
+
+Phase 2 does not provide identity verification, account ownership checks,
+grievance persistence, tool execution, trusted tool output exemptions, or
+semantic prompt-injection guarantees. Those require later server-side controls.
