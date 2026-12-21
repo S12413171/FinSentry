@@ -4,11 +4,12 @@ FinSentry is a new project for deterministic guardrails and adaptive query
 resolution in BFSI conversational systems. Its primary product is reusable
 guardrail middleware; the banking chatbot is a demonstration client.
 
-Phase 1 foundation and Phase 2 deterministic input/output guardrail APIs are
-implemented. The prototype UI is not a complete banking chatbot, and the
-guardrails do not provide authentication, account ownership, persistent
-grievance handling, or production compliance controls. All example data is
-synthetic. See [policy behavior and limitations](docs/policies.md).
+Phase 1 foundation, Phase 2 deterministic input/output guardrails, and Phase 3
+local-first knowledge, calculators, clarification, and query routing are
+implemented. No external LLM calls are made. The prototype UI is not a complete
+banking chatbot; authentication, account ownership, action execution, persistent
+grievance handling, and production compliance controls are not implemented.
+All example data is synthetic. See [policy behavior and limitations](docs/policies.md).
 
 ## Architecture and project plan
 
@@ -16,6 +17,7 @@ synthetic. See [policy behavior and limitations](docs/policies.md).
 - [Requirements traceability](docs/requirements-traceability.md)
 - [Development plan](docs/development-plan.md)
 - [Guardrail policies and failure semantics](docs/policies.md)
+- [Phase 3 local-first resolution](docs/architecture.md#phase-3-local-first-resolution)
 - [Permanent Copilot instructions](.github/copilot-instructions.md)
 
 ## Local development

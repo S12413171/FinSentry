@@ -1,0 +1,437 @@
+[
+    {
+        "id":  "fd-basics",
+        "intent":  "faq",
+        "category":  "fixed_deposit",
+        "patterns":  [
+                         "what is an fd",
+                         "fixed deposit",
+                         "fixed deposits",
+                         "fd",
+                         "fd interest",
+                         "fd versus equity"
+                     ],
+        "answer":  "A fixed deposit places a lump sum with a bank for an agreed tenure and interest terms. The applicable rate, compounding convention, premature withdrawal rules, and tax treatment depend on the institution and product. Check the bank\u0027s current official terms before booking.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "rd-basics",
+        "intent":  "faq",
+        "category":  "recurring_deposit",
+        "patterns":  [
+                         "what is an rd",
+                         "recurring deposit",
+                         "monthly deposit"
+                     ],
+        "answer":  "A recurring deposit generally accepts regular instalments over an agreed tenure. Contribution timing, interest calculation, missed-instalment rules, and premature closure terms vary by institution and product.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "savings-basics",
+        "intent":  "faq",
+        "category":  "savings_account",
+        "patterns":  [
+                         "savings account",
+                         "saving account"
+                     ],
+        "answer":  "A savings account is a deposit account commonly used to hold money and make payments. Interest, minimum balance, fees, access methods, and eligibility depend on the bank and account variant; check the current account terms.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "current-account-basics",
+        "intent":  "faq",
+        "category":  "current_account",
+        "patterns":  [
+                         "current account",
+                         "business account"
+                     ],
+        "answer":  "A current account is generally designed for business or frequent payment activity. Eligibility, transaction limits, fees, interest, and minimum balance vary by institution and account variant.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "interest-basics",
+        "intent":  "faq",
+        "category":  "interest_calculation",
+        "patterns":  [
+                         "compound interest",
+                         "simple interest",
+                         "how is interest calculated"
+                     ],
+        "answer":  "Simple interest applies interest to the original principal. Compound interest periodically adds accrued interest to the balance used for later interest calculations. A real deposit\u0027s terms specify its rate, compounding, day-count, and rounding conventions.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "loan-basics",
+        "intent":  "faq",
+        "category":  "loan_fundamentals",
+        "patterns":  [
+                         "what is a loan",
+                         "loan principal",
+                         "loan interest"
+                     ],
+        "answer":  "A loan is credit that is repaid under agreed terms. Principal, interest, fees, repayment schedule, security, and default terms are defined by the lender\u0027s contract. Review the Key Facts Statement and loan agreement for a specific offer.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false,
+        "last_verified":  "2026-12-21"
+    },
+    {
+        "id":  "emi-basics",
+        "intent":  "faq",
+        "category":  "emi",
+        "patterns":  [
+                         "what is emi",
+                         "equated monthly instalment",
+                         "equated monthly installment"
+                     ],
+        "answer":  "An EMI is a periodic loan repayment commonly consisting of principal and interest. Actual schedules can differ due to fees, rate resets, dates, and lender-specific terms; a calculator result is an estimate.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "foreclosure-basics",
+        "intent":  "faq",
+        "category":  "loan_foreclosure",
+        "patterns":  [
+                         "loan foreclosure",
+                         "foreclosure charges",
+                         "prepayment charges",
+                         "foreclose my loan"
+                     ],
+        "answer":  "Foreclosure or prepayment means repaying some or all of a loan before its scheduled end. Whether charges apply depends on the loan type, lender, contract, and current rules. Ask the lender for a written payoff statement and the applicable terms; this answer does not confirm a specific fee.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "card-basics",
+        "intent":  "faq",
+        "category":  "cards",
+        "patterns":  [
+                         "credit card",
+                         "debit card",
+                         "card security"
+                     ],
+        "answer":  "A debit card typically accesses funds or facilities linked to a deposit account; a credit card provides credit under an issuer\u0027s agreement. Never share a PIN, OTP, CVV, full card number, or password in chat or with an unsolicited caller.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "kyc-basics",
+        "intent":  "faq",
+        "category":  "kyc",
+        "patterns":  [
+                         "kyc",
+                         "know your customer",
+                         "update identity documents"
+                     ],
+        "answer":  "KYC is customer identity and due-diligence information collected by a regulated institution under applicable requirements. Accepted documents and update steps depend on the institution. Use its official channel and do not send identity documents to an unverified contact.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "identity-data-safety",
+        "intent":  "faq",
+        "category":  "identity_data_handling",
+        "patterns":  [
+                         "pan information",
+                         "aadhaar information",
+                         "share aadhaar",
+                         "share pan"
+                     ],
+        "answer":  "PAN and Aadhaar are sensitive identifiers. Share them only when necessary through an institution\u0027s verified, secure process. FinSentry does not verify identity, retrieve government records, or authenticate a number from its format or checksum.",
+        "source_title":  "FinSentry privacy and security guidance",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "ifsc-basics",
+        "intent":  "faq",
+        "category":  "ifsc",
+        "patterns":  [
+                         "ifsc",
+                         "bank branch code"
+                     ],
+        "answer":  "IFSC is a code used to identify a bank branch in electronic payment instructions. Verify the code and beneficiary details through the bank or another official source before initiating a payment.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  365,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "neft-basics",
+        "intent":  "faq",
+        "category":  "neft",
+        "patterns":  [
+                         "neft",
+                         "national electronic funds transfer"
+                     ],
+        "answer":  "NEFT is an RBI-owned and operated nationwide electronic funds transfer system. Check RBI and your bank\u0027s current guidance for operating details, charges, and beneficiary requirements.",
+        "source_title":  "RBI National Electronic Funds Transfer System FAQ",
+        "source_url":  "https://rbi.org.in/scripts/FAQDisplay.aspx?Id=60",
+        "effective_date":  null,
+        "last_verified":  "2026-11-20",
+        "review_after_days":  60,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "rtgs-basics",
+        "intent":  "faq",
+        "category":  "rtgs",
+        "patterns":  [
+                         "rtgs",
+                         "real time gross settlement"
+                     ],
+        "answer":  "RTGS settles transfers individually on a real-time gross basis. RBI publishes system-level FAQs, while the customer\u0027s bank sets applicable service details within the relevant framework. Verify current requirements before use.",
+        "source_title":  "RBI Real Time Gross Settlement System FAQ",
+        "source_url":  "https://rbi.org.in/scripts/faqview.aspx?id=65",
+        "effective_date":  null,
+        "last_verified":  "2026-10-14",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "imps-basics",
+        "intent":  "faq",
+        "category":  "imps",
+        "patterns":  [
+                         "imps",
+                         "immediate payment service"
+                     ],
+        "answer":  "IMPS is an immediate interbank electronic funds transfer service. Availability, limits, and charges presented to a customer depend on the participating bank and current service terms; verify those terms with the bank.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "upi-basics",
+        "intent":  "faq",
+        "category":  "upi",
+        "patterns":  [
+                         "upi",
+                         "unified payments interface",
+                         "upi pin"
+                     ],
+        "answer":  "UPI enables account-linked payments through participating applications. A UPI PIN authorizes a debit and should never be disclosed to another person. Verify collect requests and payee details before approving them.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "dispute-basics",
+        "intent":  "faq",
+        "category":  "transaction_disputes",
+        "patterns":  [
+                         "dispute a transaction",
+                         "transaction dispute",
+                         "failed transaction"
+                     ],
+        "answer":  "For a failed, duplicate, or disputed transaction, contact the institution using its official channel and retain the transaction reference and date. This demonstration cannot access transactions or submit a dispute.",
+        "source_title":  "FinSentry product-independent educational content",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "fraud-reporting",
+        "intent":  "faq",
+        "category":  "fraud_reporting",
+        "patterns":  [
+                         "report fraud",
+                         "fraud reporting",
+                         "unauthorized transaction",
+                         "unauthorised transaction"
+                     ],
+        "answer":  "If you suspect an unauthorized transaction, promptly contact your bank through its verified fraud-reporting channel and follow its instructions. Do not share an OTP, PIN, CVV, or password. This prototype does not file a report or block an account.",
+        "source_title":  "FinSentry product-independent safety guidance",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  90,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "grievance-basics",
+        "intent":  "faq",
+        "category":  "grievance_escalation",
+        "patterns":  [
+                         "bank complaint",
+                         "grievance escalation",
+                         "rbi ombudsman",
+                         "unresolved complaint"
+                     ],
+        "answer":  "Start with the regulated entity\u0027s official grievance channel and retain its acknowledgement or reference. RBI publishes the applicable complaint routes and scheme information; eligibility and current procedures must be checked there. FinSentry has not submitted a complaint.",
+        "source_title":  "RBI grievance and Ombudsman information",
+        "source_url":  "https://www.rbi.org.in/Scripts/Complaints.aspx",
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  60,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "account-security",
+        "intent":  "faq",
+        "category":  "account_security",
+        "patterns":  [
+                         "secure my bank account",
+                         "bank account security",
+                         "protect my account"
+                     ],
+        "answer":  "Use unique credentials, enable bank-provided security controls, review alerts, and access the bank through verified channels. Never share passwords, PINs, OTPs, or CVVs. Contact the bank promptly if credentials or transactions may be compromised.",
+        "source_title":  "FinSentry product-independent safety guidance",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "investment-risk",
+        "intent":  "faq",
+        "category":  "investment_risk_education",
+        "patterns":  [
+                         "investment risk",
+                         "equity risk",
+                         "mutual fund risk",
+                         "fd versus equity"
+                     ],
+        "answer":  "Investments differ in risk, liquidity, time horizon, and potential return. Market-linked returns can be negative and are not guaranteed. This is general education, not a personalized recommendation; consider your circumstances and qualified advice where needed.",
+        "source_title":  "FinSentry general investment-risk education",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  180,
+        "institution":  null,
+        "personalization_required":  false
+    },
+    {
+        "id":  "rates-uncertainty",
+        "intent":  "rate_inquiry",
+        "category":  "bank_rates",
+        "patterns":  [
+                         "current interest rate",
+                         "fd rate",
+                         "what rate does my bank offer"
+                     ],
+        "answer":  "I do not have a verified current rate for a specific bank or product. Rates can vary by institution, product, tenure, amount, and customer category. Check the bank\u0027s current official rate sheet or provide a hypothetical rate for an estimate.",
+        "source_title":  "No current bank-rate feed configured",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  30,
+        "institution":  null,
+        "personalization_required":  true
+    },
+    {
+        "id":  "charges-uncertainty",
+        "intent":  "charges_inquiry",
+        "category":  "bank_charges",
+        "patterns":  [
+                         "bank charges",
+                         "transfer charges",
+                         "account fees",
+                         "what does the bank charge"
+                     ],
+        "answer":  "Exact charges depend on the institution, account, channel, and current tariff. I do not have a verified bank-specific fee schedule. Check the bank\u0027s current official schedule of charges.",
+        "source_title":  "No current bank-fee feed configured",
+        "source_url":  null,
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  30,
+        "institution":  null,
+        "personalization_required":  true
+    },
+    {
+        "id":  "transfer-systems",
+        "intent":  "faq",
+        "category":  "bank_transfers",
+        "patterns":  [
+                         "how do bank transfers work",
+                         "how do transfers work",
+                         "bank transfer system"
+                     ],
+        "answer":  "Banks support several electronic transfer systems, each with its own processing model and institution-specific service details. NEFT, RTGS, IMPS, and UPI have separate official guidance. Confirm payee details and the current terms with the bank before initiating a transfer.",
+        "source_title":  "RBI NEFT and RTGS system FAQs",
+        "source_url":  "https://rbi.org.in/scripts/FAQDisplay.aspx?Id=60",
+        "effective_date":  null,
+        "last_verified":  "2026-12-21",
+        "review_after_days":  60,
+        "institution":  null,
+        "personalization_required":  false
+    }
+]

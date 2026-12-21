@@ -105,6 +105,17 @@ class OutputEnforcementRequest(BaseModel):
     required_disclosures: tuple[str, ...] = Field(default_factory=tuple, max_length=20)
 
 
+class PublicOutputRequest(BaseModel):
+    """Public route contract cannot provide internal disclosure obligations."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    response_text: str = Field(min_length=1, max_length=20000)
+    source: Literal["knowledge", "calculator", "tool", "llm", "fallback"]
+    context: dict[str, Any] = Field(default_factory=dict, max_length=32)
+    policy_version: str | None = Field(default=None, min_length=1, max_length=100)
+
+
 class GuardrailRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

@@ -1,46 +1,45 @@
 # Development Plan
 
-This plan is phased. Phase 1 and Phase 2 are implemented in the current repository. Later phases remain unimplemented.
+Phase 1, Phase 2, and Phase 3 are implemented in the current repository.
+Future work remains unimplemented and must preserve the deterministic guardrail
+boundary and local-first behavior.
 
-## Phase 1 â€” Repository foundation (complete)
+## Phase 1 — Repository foundation (complete)
 
-- Establish architecture, scope, requirements traceability, development plan,
-  local environment configuration, and permanent Copilot constraints.
-- Scaffold the FastAPI/Pydantic/SQLAlchemy backend and requested bounded
-  modules.
-- Add a typed liveness endpoint and deterministic smoke test.
-- Scaffold a React/TypeScript/Vite/Tailwind UI with the requested visual
-  direction and separate customer/compliance areas.
-- Verify backend tests and frontend production build.
+- Establish the modular monolith, environment configuration, architecture,
+  traceability, health endpoint, and restrained prototype UI.
 
-**Exit criteria:** fresh local setup is documented; backend health smoke test
-passes; frontend production build passes; no secrets or real customer data are
-added; phase boundary is documented.
+## Phase 2 — Deterministic guardrails (complete)
 
-## Phase 2 — Policy and deterministic guardrail core (implemented and verified)
+- Implement strict versioned policies, typed input/output contracts, PII and
+  credential detection, masking, advice/guarantee boundaries, deterministic
+  conflict precedence, safe APIs, and fail-closed behavior.
 
-- Define strict versioned policy configuration and deterministic evaluation.
-- Enforce input and output policies with independent obligations and deterministic conflict precedence.
-- Add sensitive data validation, redaction, advice and guarantee boundaries, and fail-closed API behavior.
-- Verify policy boundaries, mixed intents, invalid configuration, output source enforcement, and API semantics with the backend suite.
+## Phase 3 — Local-first resolution (implemented and verified)
 
-## Phase 3 â€” Local-first query resolution (not started)
+- Add freshness-aware structured banking knowledge and deterministic retrieval.
+- Add Decimal-based FD, RD, and EMI calculators with explicit assumptions.
+- Add deterministic intent/entity extraction, multi-turn clarification, and
+  expiring in-memory session state.
+- Enforce input/output guardrails around every chat response and return an
+  LLM-fallback-eligible status without making any LLM calls.
+- Add typed chat, category, calculator, and local metrics APIs.
 
-- Add verified-knowledge retrieval, deterministic calculators, clarification
-  contracts, and explicitly authorized tool interfaces.
-- Establish typed routing outcomes and audit-safe metadata.
-- Demonstrate that local resolution precedes any optional model adapter.
+## Phase 4 — Authentication and simulated tools (next)
 
-## Phase 4 â€” Demo client and protected console (not started)
+- Add synthetic accounts, authentication, ownership checks, and strictly
+  simulated read/action tools. Add provider-independent LLM integration only
+  behind policy approval and safe timeouts. Never execute real transactions.
 
-- Build customer-facing demo flows and a separately protected compliance
-  console.
-- Enforce authentication and authorization on the backend, not just in the UI.
-- Populate demonstrations exclusively with synthetic data.
+## Phase 5 — Customer portal and protected console
 
-## Phase 5 â€” Grievances, audit, analytics, and evaluation (not started)
+- Connect customer flows and build backend-protected operator functionality.
 
-- Define safe grievance workflows, minimized audit evidence, aggregate
-  analytics, and reproducible evaluation fixtures.
-- Publish measured results only when backed by reproducible runs; do not imply
-  regulatory compliance without appropriate independent evidence and review.
+## Phase 6 — Audit and analytics
+
+- Add persistent sanitized audit records, integrity checks, and durable metrics.
+
+## Phase 7 — Evaluation and presentation
+
+- Build a labeled held-out dataset, measure actual routing/detection behavior,
+  document limitations, and prepare the demonstration and review materials.

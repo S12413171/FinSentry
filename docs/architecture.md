@@ -1,4 +1,4 @@
-# FinSentry Architecture (Phase 1 foundation and Phase 2 guardrail core)
+# FinSentry Architecture (Phases 1–3)
 
 ## Product boundary
 
@@ -91,4 +91,45 @@ and detection limitations.
 
 Phase 2 does not provide identity verification, account ownership checks,
 grievance persistence, tool execution, trusted tool output exemptions, or
-semantic prompt-injection guarantees. Those require later server-side controls.
+semantic prompt-injection guarantees. Phase 3 adds a local resolver and
+calculators but still does not authenticate users, execute account actions,
+persist grievances, or call an external LLM.
+
+## Phase 3 local-first resolution
+
+`POST /api/v1/chat` applies input guardrails first, routes only sanitized text,
+and passes every response through the Phase 2 output guardrail. The order is:
+guardrail refusal or workflow status; deterministic calculation when required
+entities are present; clarification when required entities are missing; fresh
+local knowledge retrieval; permitted complex-question fallback eligibility;
+then unresolved. No Phase 3 path invokes an LLM.
+
+The JSON knowledge repository is `backend/src/finsentry/knowledge/entries.json`.
+Entries carry stable IDs, intent/category, query patterns, answer, source title
+and optional URL, effective date, last verification date, review interval,
+institution scope, and personalization flag. Stale or future-dated entries are
+not served. No current bank-specific rates or fees are populated. RBI NEFT,
+RTGS, and grievance entries link to official RBI references; other entries are
+product-independent educational text.
+
+Intent rules are deterministic and tie-break by score then stable intent ID.
+Knowledge phrase matches score 0.88 or 1.0; token similarity uses an
+intersection-over-geometric-mean score scaled by 0.72. Retrieval has a 0.58
+repository threshold and chat requires at least 0.65. Confidence labels are
+HIGH (at least 0.80), MEDIUM (at least 0.65), and LOW (below 0.65). Low
+confidence returns clarification or unresolved status.
+
+FD, RD, and EMI endpoints are `POST /api/v1/calculators/fd`, `/rd`, and `/emi`.
+FD uses `P(1 + r/m)^(m*t)` with quarterly compounding by default. RD treats
+deposits as end-of-month instalments, converts the nominal rate to an
+equivalent monthly rate, and applies the ordinary annuity future-value
+formula. EMI uses fixed-rate monthly amortization; zero interest returns
+principal divided by months. Decimal arithmetic is rounded half-up to cents.
+Rates are user-supplied hypothetical inputs, not bank quotes. Actual terms may
+differ.
+
+Clarification state stores structured calculator fields in process memory for
+15 minutes, keyed by a random session ID. `cancel`, `reset`, and `start over`
+clear it. This is not authentication or durable session storage. Metrics are
+in-process counters at `GET /api/v1/chat/metrics`; actual LLM calls remain zero
+in Phase 3.

@@ -4,44 +4,56 @@ Updated: 2026-12-21
 
 ## Phase status
 
-- Phase 1 foundation: complete and retained.
-- Phase 2 deterministic guardrails: implementation and verification complete for the current acceptance scope. Semantic detection remains bounded and is documented below.
-- Phase 3 local-first query resolution: not started.
+- Phase 1 foundation: complete.
+- Phase 2 deterministic guardrails: complete; prior 139-test checkpoint retained.
+- Phase 3 local-first query resolution: implemented and verified.
+- Phase 4 authentication, simulated tools, and provider integration: not started.
 
-## Repository state
+## Phase 3 implementation
 
-- Branch `main`, baseline commit `1d7b58a`; no remote configured.
-- Initial Phase 2 files were already uncommitted and were preserved.
-- No destructive Git operation or remote push was performed.
-
-## Phase 2 implementation
-
-- Typed input/output contracts and direction-specific FastAPI endpoints.
-- Reusable `enforce_output` entry point for knowledge, calculator, tool, LLM, and fallback response sources; it has no trusted bypass flag.
-- Strict versioned policy bundle with required policy IDs, direction, enabled state, action, priority, severity, reason code, independent processing/LLM permissions, and required disclosures.
-- Deterministic precedence: BLOCK > REQUIRE_AUTH > ESCALATE > MASK > ALLOW. Active policy obligations accumulate independently.
-- Bounded Unicode normalization, span-based masking, context-aware PII and credential detection, card/Luhn validation, Aadhaar/Verhoeff validation, PAN/IFSC/mobile/email format checks, and configurable account/CIF patterns.
-- Input advice, guarantee, injection, grievance, and authentication signals; direction-specific output advice and disclosure checks.
-- Stable fail-closed decisions for policy, detection, normalization, and redaction errors. Public validation errors do not echo request values. Public endpoints omit policy traces.
+- Structured JSON knowledge entries cover FD, RD, savings/current accounts,
+  interest and loans, EMI, foreclosure/prepayment, cards, KYC, PAN/Aadhaar
+  handling, IFSC, NEFT/RTGS/IMPS/UPI, disputes, fraud, grievances, account
+  security, investment risk, rates, charges, and transfer education.
+- Every entry has stable ID, intent/category, patterns, answer, source title,
+  optional URL, effective date, last verification date, review interval,
+  institution scope, and personalization flag. Stale/future-dated entries are
+  excluded. There is no live bank rate or fee feed.
+- Deterministic intent and entity extraction route local FAQs, FD/RD/EMI
+  calculations, rate/charge uncertainty, account workflows, complaints, fraud,
+  and human escalation. Knowledge retrieval uses fixed confidence thresholds.
+- Clarification state stores structured calculator entities in process memory
+  for 15 minutes. Sessions are separate; cancellation clears state.
+- FD/RD/EMI use Decimal arithmetic and pass output text through Phase 2 output
+  enforcement. Chat input is screened first and all customer responses are
+  screened before return.
+- In-process counters separate local answers from clarification, auth,
+  escalation, block, unresolved, and fallback-eligible outcomes. No LLM call is
+  performed in Phase 3.
 
 ## Verification
 
 - `.venv\Scripts\python.exe -m compileall -q backend\src backend\tests`: passed.
-- `.venv\Scripts\python.exe -m pytest backend\tests`: 139 passed.
+- `.venv\Scripts\python.exe -m pytest backend\tests`: 200 passed.
 - `.venv\Scripts\python.exe -m pip check`: no broken requirements.
 - `npm run build` from `frontend/`: passed.
 - `git diff --check`: passed.
-- Repeatability tests confirm identical input/direction/policy/config produces equal decisions.
-- ASGI tests assert input/output response semantics, safe output replacement, policy version, independent obligations, and safe validation errors.
+- ASGI tests cover knowledge, FD/RD/EMI APIs, multi-turn clarification, auth and
+  escalation workflow statuses, output guardrails, safe validation, metrics,
+  and zero actual LLM calls.
 
-## Limitations
+## Limitations and next phase
 
-- A checksum pass proves only mathematical consistency, not identity or ownership. Aadhaar is not looked up or authenticated.
-- Account/CIF matching is configurable but cannot represent every institution's formats. Numeric context and unlabeled/obfuscated identifiers can still produce false positives or false negatives.
-- Regex intent detection does not provide complete semantic protection against prompt injection, investment advice, quoted claims, or customer-data disclosure.
-- Authentication, account ownership, financial tools, grievance persistence, local knowledge, calculators, and LLM orchestration are not yet implemented; later systems must invoke output enforcement server-side.
-- No independent evaluation dataset, formal benchmark, regulatory certification, or production readiness claim is made.
-
-## Next step
-
-Phase 2 is ready for a checkpoint. Begin Phase 3 local-first resolution only after this checkpoint is reviewed; retain these guardrail contracts as the mandatory boundary for every future response producer.
+- Knowledge text is educational, not affiliated with a bank. RBI-linked system
+  content is limited to cited source summaries; no institution rate or charge
+  is claimed current. Freshness intervals require maintenance.
+- Calculators are estimates: FD uses nominal periodic compounding; RD assumes
+  end-of-month payments and an equivalent monthly rate; EMI assumes fixed-rate
+  monthly amortization. Contract terms and lender schedules can differ.
+- Sessions and metrics are process-local and reset on restart. Session IDs are
+  not authentication. No account data is accessed, no transfer is executed,
+  and no grievance is persisted.
+- Deterministic patterns can misclassify ambiguous language. Complex fallback
+  is eligibility metadata only; actual LLM calls remain zero.
+- Phase 4 can add synthetic identity/authentication and simulated banking
+  tools, but must preserve guardrail and local-first routing.

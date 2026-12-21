@@ -1,7 +1,8 @@
 # Requirements Traceability Matrix
 
-Scope: Phase 1 foundation and Phase 2 deterministic guardrail core. "Scaffolded"
-means structure or guidance exists; it does not imply a complete capability.
+Scope: Phase 1 foundation, Phase 2 deterministic guardrail core, and Phase 3
+local-first resolution. "Scaffolded" means structure or guidance exists; it
+does not imply a complete capability.
 
 | ID | Requirement | Evidence | Verification | Status |
 | --- | --- | --- | --- | --- |
@@ -24,11 +25,17 @@ means structure or guidance exists; it does not imply a complete capability.
 | NFR-03 | Use synthetic data and keep secrets out of Git. | Fixtures and repo config | Git status review | Implemented |
 | NFR-04 | Avoid unsupported regulatory and benchmark claims. | README and policy docs | Documentation review | Implemented |
 | NFR-05 | Avoid unnecessary external infrastructure. | Project manifests | Local checks | Implemented |
+| FR-15 | Retrieve structured, provenance-carrying banking knowledge and exclude stale entries. | `knowledge/entries.json`, `knowledge/repository.py` | Lookup, provenance, expiry, and category tests | Implemented; no live bank data feed |
+| FR-16 | Classify local intents deterministically with stable confidence and tie breaks. | `routing/classifier.py` | Intent boundary and repeatability tests | Implemented; regex/token similarity has semantic limits |
+| FR-17 | Extract financial amount, rate, tenure, and compounding entities without treating masked PII as amounts. | `calculators/financial.py` | Currency, lakh/crore, date, PII, and tenure tests | Implemented |
+| FR-18 | Calculate illustrative FD, RD, and EMI values using Decimal and documented assumptions. | `calculators/financial.py`, calculator APIs | Independent mathematical examples and edge tests | Implemented; actual terms may differ |
+| FR-19 | Clarify missing parameters with isolated expiring structured session state. | `routing/sessions.py`, `/api/v1/chat` | Multi-turn, cancellation, isolation, expiry tests | Implemented in-process only |
+| FR-20 | Resolve locally before any optional external model path and report actual calls. | `routing/service.py`, metrics endpoint | Chat integration and zero-call tests | Implemented; Phase 3 makes zero external calls |
+| FR-21 | Keep auth/action/grievance requests as safe workflow statuses until supported workflows exist. | Guardrail-integrated query service | Account, transfer, fraud, complaint ASGI tests | Implemented; no access/action/persistence occurs |
 
-## Deferred after Phase 2
+## Deferred after Phase 3
 
-Local knowledge retrieval, calculators, authentication, account ownership,
-banking tools, grievance persistence, LLM adapters, audit storage, analytics,
-formal evaluation dataset, and production authorization remain later-phase
-work. Their future response paths must call the shared output enforcement
-contract server-side.
+Authentication, account ownership, banking tools, grievance persistence, LLM
+adapters, audit storage, durable analytics, formal evaluation dataset, and
+production authorization remain later-phase work. Future response paths must
+call the shared output enforcement contract server-side.
