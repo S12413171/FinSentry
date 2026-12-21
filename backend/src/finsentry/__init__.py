@@ -1,0 +1,1 @@
+"""FinSentry application package."""
