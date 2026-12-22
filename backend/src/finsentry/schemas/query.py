@@ -24,8 +24,8 @@ class ChatResponse(BaseModel):
     response: str
     routing_source: Literal[
         "LOCAL_KNOWLEDGE", "LOCAL_CALCULATOR", "CLARIFICATION",
-        "AUTH_REQUIRED", "ESCALATION_REQUIRED", "SAFE_REFUSAL",
-        "LLM_FALLBACK_ELIGIBLE", "UNRESOLVED",
+        "AUTH_REQUIRED", "ESCALATION_REQUIRED", "SAFE_REFUSAL", "AUTHORIZED_TOOL",
+        "LLM_FALLBACK_ELIGIBLE", "LLM_RESPONSE", "UNRESOLVED",
     ]
     intent: str
     confidence: Literal["HIGH", "MEDIUM", "LOW"]
@@ -86,3 +86,9 @@ class RoutingMetrics(BaseModel):
     unresolved_requests: int
     llm_fallback_eligible: int
     actual_llm_api_calls: int
+    provider_successes: int = 0
+    provider_failures: int = 0
+    successful_local_knowledge: int = 0
+    successful_local_calculators: int = 0
+    successful_authorized_tools: int = 0
+    output_blocked_provider_responses: int = 0

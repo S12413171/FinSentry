@@ -1,7 +1,8 @@
-"""Local-first chat orchestration. This module never invokes an LLM."""
+"""Local-first chat orchestration with a policy-gated informational fallback."""
 
 import re
 import threading
+from datetime import date
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -23,6 +24,9 @@ from finsentry.schemas.contracts import (
     Verdict,
 )
 from finsentry.schemas.query import ChatRequest, ChatResponse, RoutingMetrics
+from finsentry.llm_adapters.provider import configured_adapter
+from finsentry.database import SessionLocal, Product
+from sqlalchemy import select
 
 SAFE_FALLBACK = "I cannot provide that answer safely. Please use your bank's verified channel for account-specific help."
 AUTH_RESPONSE = "This request needs an authenticated banking workflow. No account information was accessed and no action was taken."
@@ -43,6 +47,9 @@ class RequestCounters:
             "escalations": 0, "blocked_requests": 0,
             "unresolved_requests": 0, "llm_fallback_eligible": 0,
             "actual_llm_api_calls": 0,
+            "provider_successes": 0, "provider_failures": 0,
+            "successful_local_knowledge":0,"successful_local_calculators":0,
+            "successful_authorized_tools":0,"output_blocked_provider_responses":0,
         }
 
     def record(self, route: str) -> None:
@@ -60,6 +67,8 @@ class RequestCounters:
             }.get(route)
             if key:
                 self._values[key] += 1
+            specific={"LOCAL_KNOWLEDGE":"successful_local_knowledge","LOCAL_CALCULATOR":"successful_local_calculators","AUTHORIZED_TOOL":"successful_authorized_tools"}.get(route)
+            if specific: self._values[specific]+=1
 
     def snapshot(self) -> RoutingMetrics:
         with self._lock:
@@ -77,10 +86,12 @@ class QueryOrchestrator:
         knowledge: KnowledgeRepository | None = None,
         sessions: SessionStore | None = None,
         counters: RequestCounters | None = None,
+        llm_adapter=None,
     ) -> None:
         self.knowledge = knowledge or KnowledgeRepository()
         self.sessions = sessions or SessionStore()
         self.counters = counters or RequestCounters()
+        self.llm_adapter = llm_adapter or configured_adapter()
 
     def chat(self, request: ChatRequest) -> ChatResponse:
         guard = evaluate(GuardrailRequest(text=request.text, direction=GuardrailDirection.INPUT))
@@ -131,6 +142,21 @@ class QueryOrchestrator:
             amount = entities.amount_inr
             rate = entities.rate_percent
             tenure = entities.tenure_months
+            product = None
+            if intent == Intent.FD_CALCULATION and rate is None:
+                try:
+                    with SessionLocal() as db:
+                        products=list(db.scalars(select(Product).where(Product.kind=="FD",Product.effective_date<=date.today().isoformat(),Product.review_date>=date.today().isoformat())))
+                    applicable=[p for p in products if (tenure is None or p.tenure_min_months<=tenure<=p.tenure_max_months)]
+                    distinct={(p.annual_rate,p.compounding_frequency,p.provenance) for p in applicable}
+                    if len(distinct)==1:
+                        product=applicable[0]
+                        rate=Decimal(product.annual_rate)
+                        entities=type(entities)(amount_inr=amount,rate_percent=rate,tenure_months=tenure,compounding_frequency=product.compounding_frequency)
+                    elif len(distinct)>1:
+                        return self._answer("More than one demonstration FD rate applies. Please specify the product or customer category.","CLARIFICATION",classification,guard.verdict.value,"PRODUCT_AMBIGUOUS",session_id)
+                except Exception:
+                    product=None
             missing = [key for key, value in (("amount_inr", amount), ("tenure_months", tenure), ("rate_percent", rate)) if value is None]
             if missing:
                 self.sessions.put(session_id, ConversationState(intent.value, amount, rate, tenure, entities.compounding_frequency))
@@ -150,8 +176,24 @@ class QueryOrchestrator:
                 return self._answer("Those values are outside the supported calculator range. Please check the amount, rate, and tenure.", "CLARIFICATION", classification, guard.verdict.value, "AWAITING_CORRECTION", session_id, obligations=obligations)
             self.sessions.clear(session_id)
             response = self._calculation_text(label, result)
-            return self._answer(response, source, classification, guard.verdict.value, "NONE", session_id, obligations=obligations, rate_provenance="User-supplied hypothetical rate; not a bank quote.", required_disclosures=result.assumptions)
+            provenance="User-supplied hypothetical rate; not a bank quote."
+            disclosures=result.assumptions
+            if product:
+                response += f" Product: {product.name}. Rate provenance: {product.provenance}; source: {product.source}; effective {product.effective_date}, reviewed through {product.review_date}. Synthetic demonstration rate; not an actual bank quote."
+                provenance=f"{product.provenance}; {product.source}; review date {product.review_date}."
+                disclosures=(*result.assumptions,"Synthetic demonstration rate; not an actual bank quote.")
+            return self._answer(response, source, classification, guard.verdict.value, "NONE", session_id, obligations=obligations, rate_provenance=provenance, required_disclosures=disclosures)
 
+        if intent == Intent.RATE_INQUIRY and re.search(r"\b(?:fd|fixed deposit)\b", sanitized, re.I):
+            try:
+                with SessionLocal() as db:
+                    rows=list(db.scalars(select(Product).where(Product.kind=="FD",Product.effective_date<=date.today().isoformat(),Product.review_date>=date.today().isoformat())))
+                if rows:
+                    rates=sorted({p.annual_rate for p in rows})
+                    answer="Synthetic demonstration FD rates currently available in this catalogue: "+", ".join(f"{r}% p.a." for r in rates)+". Fictional demonstration rates; not actual bank rates."
+                    return self._answer(answer,"LOCAL_KNOWLEDGE",classification,guard.verdict.value,"NONE",session_id,rate_provenance="DEMO_SYNTHETIC; FinSentry fictional demonstration catalogue.",required_disclosures=("Fictional demonstration rates; not actual bank rates.",))
+            except Exception:
+                pass
         match = self.knowledge.lookup(sanitized, intent="rate_inquiry" if intent == Intent.RATE_INQUIRY else None)
         if match and match.confidence >= .65:
             return self._answer(match.entry.answer, "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id, obligations=obligations, entry=match.entry)
@@ -165,7 +207,28 @@ class QueryOrchestrator:
         if intent == Intent.CONVERSATIONAL:
             return self._answer("Hello. I can explain banking concepts or calculate an FD, RD, or EMI estimate using assumptions you provide.", "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id)
         if intent == Intent.COMPLEX_CONCEPT and guard.external_llm_allowed:
-            return self._answer("This question may need a broader explanation. An external model could be considered by a later integration, but no LLM call was made.", "LLM_FALLBACK_ELIGIBLE", classification, guard.verdict.value, "NOT_CALLED_PHASE_3", session_id)
+            with self.counters._lock: self.counters._values["llm_fallback_eligible"] += 1
+            # Outbound data is re-screened; the adapter receives only this one
+            # sanitized request, never history, identity, or tool results.
+            outbound = evaluate(GuardrailRequest(text=sanitized, direction=GuardrailDirection.INPUT))
+            if outbound.processing_allowed and outbound.external_llm_allowed and self.llm_adapter.available():
+                try:
+                    if self.llm_adapter.external:
+                        with self.counters._lock: self.counters._values["actual_llm_api_calls"] += 1
+                    result = self.llm_adapter.complete(outbound.sanitized_input or outbound.sanitized_text)
+                    checked = enforce_output(OutputEnforcementRequest(response_text=result.text, source="llm"))
+                    if checked.verdict == Verdict.BLOCK:
+                        with self.counters._lock: self.counters._values["output_blocked_provider_responses"]+=1
+                        return self._answer(SAFE_FALLBACK, "SAFE_REFUSAL", classification, guard.verdict.value, "OUTPUT_BLOCKED", session_id)
+                    if result.external:
+                        with self.counters._lock:
+                            self.counters._values["provider_successes"] += 1
+                    return self._answer(result.text, "LLM_RESPONSE", classification, guard.verdict.value, "LLM_COMPLETED", session_id, actual_llm_calls=1 if result.external else 0)
+                except Exception:
+                    with self.counters._lock: self.counters._values["provider_failures"] += 1
+            if not self.llm_adapter.available():
+                return self._answer("This question may need a broader explanation, but no answer provider is enabled. No external LLM call was made.", "LLM_FALLBACK_ELIGIBLE", classification, guard.verdict.value, "PROVIDER_DISABLED", session_id)
+            return self._answer("I cannot reach an enabled answer provider right now. Local banking information and calculators remain available.", "UNRESOLVED", classification, guard.verdict.value, "PROVIDER_UNAVAILABLE", session_id)
         return self._answer("I could not match that request to verified local information. Could you clarify the banking topic or calculator inputs?", "UNRESOLVED", classification, guard.verdict.value, "UNRESOLVED", session_id)
 
     def _answer(
@@ -181,8 +244,9 @@ class QueryOrchestrator:
         source_title: str | None = None,
         rate_provenance: str | None = None,
         required_disclosures: tuple[str, ...] = (),
+        actual_llm_calls: int = 0,
     ) -> ChatResponse:
-        source = "fallback" if route in {"SAFE_REFUSAL", "AUTH_REQUIRED", "ESCALATION_REQUIRED", "CLARIFICATION", "UNRESOLVED", "LLM_FALLBACK_ELIGIBLE"} else "calculator" if route == "LOCAL_CALCULATOR" else "knowledge"
+        source = "fallback" if route in {"SAFE_REFUSAL", "AUTH_REQUIRED", "ESCALATION_REQUIRED", "CLARIFICATION", "UNRESOLVED", "LLM_FALLBACK_ELIGIBLE"} else "llm" if route == "LLM_RESPONSE" else "tool" if route == "AUTHORIZED_TOOL" else "calculator" if route == "LOCAL_CALCULATOR" else "knowledge"
         checked = enforce_output(OutputEnforcementRequest(
             response_text=text, source=source, required_disclosures=required_disclosures,
         ))
@@ -209,7 +273,7 @@ class QueryOrchestrator:
             source_title=entry.source_title if entry else source_title,
             source_url=entry.source_url if entry else None,
             rate_provenance=rate_provenance,
-            actual_llm_calls=0,
+            actual_llm_calls=actual_llm_calls,
             session_id=session_id,
         )
 

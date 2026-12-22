@@ -4,12 +4,11 @@ FinSentry is a new project for deterministic guardrails and adaptive query
 resolution in BFSI conversational systems. Its primary product is reusable
 guardrail middleware; the banking chatbot is a demonstration client.
 
-Phase 1 foundation, Phase 2 deterministic input/output guardrails, and Phase 3
-local-first knowledge, calculators, clarification, and query routing are
-implemented. No external LLM calls are made. The prototype UI is not a complete
-banking chatbot; authentication, account ownership, action execution, persistent
-grievance handling, and production compliance controls are not implemented.
-All example data is synthetic. See [policy behavior and limitations](docs/policies.md).
+Phases 1–4 are implemented. Phase 4 adds a local SQLite synthetic banking
+prototype, server-side sessions, account ownership checks, simulated transfers,
+grievance persistence, demonstration products, and an optional informational
+LLM adapter. LLM processing is disabled by default. This is not a real bank
+service or production payment processor; all demo data is synthetic.
 
 ## Architecture and project plan
 
@@ -17,6 +16,7 @@ All example data is synthetic. See [policy behavior and limitations](docs/polici
 - [Requirements traceability](docs/requirements-traceability.md)
 - [Development plan](docs/development-plan.md)
 - [Guardrail policies and failure semantics](docs/policies.md)
+- [Phase 4 API contracts](docs/api-contracts.md)
 - [Phase 3 local-first resolution](docs/architecture.md#phase-3-local-first-resolution)
 - [Permanent Copilot instructions](.github/copilot-instructions.md)
 
@@ -44,6 +44,26 @@ Prerequisites: Python 3.11 or newer, Node.js 20 or newer, and npm.
    npm install
    npm run dev
    ```
+
+4. Initialize and seed synthetic demo data (safe to rerun):
+
+   ```powershell
+   python -m finsentry.seed_demo
+   ```
+
+   Local-only defaults are `demo.customer` / `DemoCustomer-2026!` and
+   `demo.operator` / `DemoOperator-2026!`. Override with
+   `FINSENTRY_DEMO_CUSTOMER_PASSWORD` and `FINSENTRY_DEMO_OPERATOR_PASSWORD`
+   before the first seed. These are development credentials, never production
+   secrets. The operator currently has no transaction execution privileges.
+
+The default database is `./finsentry.db` and is ignored by Git. The session
+signing secret is not needed: opaque random bearer tokens are held in memory
+by hash and expire after `FINSENTRY_SESSION_TTL_SECONDS`; restart revokes all
+sessions. Optional OpenAI-compatible settings are `FINSENTRY_LLM_PROVIDER`,
+`FINSENTRY_LLM_MODEL`, `FINSENTRY_LLM_API_KEY`, and `FINSENTRY_LLM_BASE_URL`.
+No credentials or paid call are required to start the app. Only general
+informational fallback text can be sent to that provider.
 
 ## Checks
 

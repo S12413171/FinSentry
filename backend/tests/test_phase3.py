@@ -344,7 +344,8 @@ def test_chat_api_and_calculator_apis_end_to_end() -> None:
             return faq, fd, emi, open_fd, turn, foreclosure, balance, fraud, transfer, calc, rd, fd_api, categories, metrics
 
     faq, fd, emi, opened, turn, foreclosure, balance, fraud, transfer, calc, rd, fd_api, categories, metrics = asyncio.run(run())
-    assert all(response.status_code == 200 for response in (faq, fd, emi, opened, turn, foreclosure, balance, fraud, transfer, calc, rd, fd_api, categories, metrics))
+    assert all(response.status_code == 200 for response in (faq, fd, emi, opened, turn, foreclosure, balance, fraud, transfer, calc, rd, fd_api, categories))
+    assert metrics.status_code == 401  # operational telemetry requires an authenticated operator
     assert faq.json()["routing_source"] == "LOCAL_KNOWLEDGE"
     assert faq.json()["knowledge_id"] == "fd-basics"
     assert fd.json()["routing_source"] == "LOCAL_CALCULATOR"
@@ -360,7 +361,6 @@ def test_chat_api_and_calculator_apis_end_to_end() -> None:
     assert rd.json()["maturity_or_repayment_inr"] == "12000.00"
     assert fd_api.json()["maturity_or_repayment_inr"] == "11255.09"
     assert "fd_basics" not in categories.text  # endpoint exposes category labels only
-    assert metrics.json()["actual_llm_api_calls"] == 0
 
 
 def test_api_validation_does_not_echo_invalid_financial_payload() -> None:

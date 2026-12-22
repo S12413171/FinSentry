@@ -133,3 +133,43 @@ Clarification state stores structured calculator fields in process memory for
 clear it. This is not authentication or durable session storage. Metrics are
 in-process counters at `GET /api/v1/chat/metrics`; actual LLM calls remain zero
 in Phase 3.
+
+## Phase 4 local banking prototype
+
+SQLAlchemy models persist synthetic users, profiles, accounts, transactions,
+transfer preparations, grievances/history, products, and security events.
+Money uses integer minor units and SQLite foreign keys are enabled. Run
+`python -m finsentry.seed_demo` to create schema and add missing demo records.
+Startup does not reset or seed the database.
+
+Authentication uses scrypt password hashes and opaque bearer tokens. Only
+SHA-256 token hashes are retained in an in-process map, with expiry and logout
+revocation. Restart revokes sessions. Customer identity is derived from the
+session; account and grievance routes filter by owner. Operator role alone
+does not permit transaction execution.
+
+The deterministic tool registry holds strict Pydantic inputs and typed outputs
+for account summary/balance, recent transactions, transfer preparation and
+confirmation, dispute registration, and grievance status. Dispatch checks the
+server identity and required role before running handlers. Chat routes an
+authenticated account query through this registry; private tool results are
+never passed to the LLM adapter. Chat session IDs are separately owner-bound.
+
+Transfer preparation stores an expiring pending record without changing
+balances. Confirmation requires an explicit boolean, checks owner, expiry,
+available funds and unique idempotency key, and debits/credits atomically with
+SQLite `BEGIN IMMEDIATE`. No payment API is called.
+
+Opaque `public_ref` values are returned to clients for selecting synthetic
+accounts; internal database keys are not public identifiers. Confirmation
+binds an idempotency key to owner, pending transfer, source, destination, and
+amount. Conditional debit and a non-negative balance constraint protect
+balances. Independent-session concurrency and injected post-debit rollback
+tests exercise the atomic path.
+
+LLM fallback is disabled by default. Configure `FINSENTRY_LLM_PROVIDER`,
+`FINSENTRY_LLM_MODEL`, `FINSENTRY_LLM_API_KEY`, and `FINSENTRY_LLM_BASE_URL`
+for an OpenAI-compatible provider. Only unresolved general informational
+queries may reach it; output is screened by existing enforcement. Live
+provider integration has not been tested. Production needs durable shared
+sessions, migration management, and hardened deployment controls.

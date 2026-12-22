@@ -33,9 +33,25 @@ does not imply a complete capability.
 | FR-20 | Resolve locally before any optional external model path and report actual calls. | `routing/service.py`, metrics endpoint | Chat integration and zero-call tests | Implemented; Phase 3 makes zero external calls |
 | FR-21 | Keep auth/action/grievance requests as safe workflow statuses until supported workflows exist. | Guardrail-integrated query service | Account, transfer, fraud, complaint ASGI tests | Implemented; no access/action/persistence occurs |
 
-## Deferred after Phase 3
+## Deferred after Phase 4
 
-Authentication, account ownership, banking tools, grievance persistence, LLM
-adapters, audit storage, durable analytics, formal evaluation dataset, and
-production authorization remain later-phase work. Future response paths must
-call the shared output enforcement contract server-side.
+Persistent audit analytics, a formal evaluation dataset, frontend customer and
+operator workflows, production identity controls, and distributed session
+management remain future work. Response paths must continue to use shared
+server-side output enforcement.
+
+## Phase 4 status
+
+| ID | Requirement | Evidence | Verification | Status |
+| --- | --- | --- | --- | --- |
+| FR-22 | Persistent synthetic database and idempotent seed | `database.py`, `seed_demo.py` | Isolated SQLite smoke | Implemented prototype |
+| FR-23 | Password hashing, expiry/logout, generic failures | auth service/routes | Focused tests and ASGI smoke | Implemented; in-process sessions |
+| FR-24 | Server-derived ownership, role checks, and chat session binding | account, grievance, transfer, operator routes and chat | Isolated ASGI IDOR/operator/logout tests | Implemented prototype |
+| FR-25 | Two-step transfer with idempotency, concurrent single execution, rollback | transfer service/models | Independent file-backed SQLite sessions; injected rollback | Implemented and verified |
+| FR-26 | Persistent sanitized grievance, operator visibility/history, synthetic rates | grievance and product models/routes | Isolated persistence, sanitizer, transition, expiry tests | Implemented prototype |
+| FR-27 | Optional constrained provider-independent fallback | adapter and orchestrator | fake, privacy, unsafe output, failure, local-first tests | Implemented; live provider unverified |
+| FR-28 | Typed allowlisted banking tool dispatch | `tools/registry.py` and authenticated chat | unknown-tool, strict-input, role, ownership tests | Implemented prototype |
+| FR-29 | Local product-backed FD calculation | product repository path in orchestrator | fresh/expired rate tests; fake call count | Implemented; synthetic catalogue only |
+
+This prototype does not claim production-grade authentication, distributed
+revocation, regulatory certification, or payment processing.

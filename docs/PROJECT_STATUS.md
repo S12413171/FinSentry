@@ -1,13 +1,43 @@
 # FinSentry project status
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 ## Phase status
 
 - Phase 1 foundation: complete.
 - Phase 2 deterministic guardrails: complete; prior 139-test checkpoint retained.
 - Phase 3 local-first query resolution: implemented and verified.
-- Phase 4 authentication, simulated tools, and provider integration: not started.
+- Phase 4: complete for the documented single-process synthetic prototype; verified below.
+
+## Phase 4 implementation
+
+- SQLAlchemy SQLite schema includes users, profiles, integer-minor-unit
+  accounts, transactions, pending transfers, grievances/history, products, and
+  security events. `python -m finsentry.seed_demo` safely seeds synthetic
+  records. Startup creates missing tables and does not reset data.
+- Passwords use scrypt. Opaque bearer tokens are held as hashes in process
+  memory, expire, and are revoked at logout/restart. Login errors are generic.
+- Customer routes derive identity from the session and enforce ownership.
+  Opaque public account references prevent internal account keys from serving
+  as frontend IDs. Operator role does not grant transaction execution.
+- A strict typed registry dispatches account summary, balance, transactions,
+  transfer preparation/confirmation, dispute registration, and grievance status
+  after role and session checks. Authenticated chat supports local account
+  summary and recent transactions; transfer chat cannot execute an action.
+- Transfers prepare without changing balances and confirm with explicit
+  boolean, expiry, ownership and funds revalidation, unique idempotency key,
+  and atomic SQLite transaction. Results are labeled simulated.
+- Grievances persist sanitized descriptions and status; fraud reports are
+  escalated. Compliance operators can filter and inspect sanitized details,
+  and make audited status transitions. Fresh synthetic product rates feed FD
+  calculations.
+- Disabled, fake, and OpenAI-compatible adapters exist. Real provider use is
+  opt-in and output is checked by the existing deterministic policy.
+
+Phase 4 scope is complete for a local single-process prototype. Sessions are
+process-local and restart-revoked; no migration framework or distributed
+revocation is provided. Product rates are demonstration data, not live quotes.
+This is not production banking/payment processing.
 
 ## Phase 3 implementation
 
@@ -34,13 +64,14 @@ Updated: 2026-12-21
 ## Verification
 
 - `.venv\Scripts\python.exe -m compileall -q backend\src backend\tests`: passed.
-- `.venv\Scripts\python.exe -m pytest backend\tests`: 200 passed.
+- `.venv\Scripts\python.exe -m pytest backend\tests`: 220 passed.
 - `.venv\Scripts\python.exe -m pip check`: no broken requirements.
 - `npm run build` from `frontend/`: passed.
 - `git diff --check`: passed.
-- ASGI tests cover knowledge, FD/RD/EMI APIs, multi-turn clarification, auth and
-  escalation workflow statuses, output guardrails, safe validation, metrics,
-  and zero actual LLM calls.
+- Phase 4 isolated tests cover customer/operator IDOR, session expiry/logout,
+  authenticated chat tools, complaint redaction and status history, product
+  freshness and local FD calculation, LLM fake/privacy/failure paths, file-backed
+  concurrent transfer confirmation, idempotency, and injected rollback.
 
 ## Limitations and next phase
 
@@ -51,9 +82,9 @@ Updated: 2026-12-21
   end-of-month payments and an equivalent monthly rate; EMI assumes fixed-rate
   monthly amortization. Contract terms and lender schedules can differ.
 - Sessions and metrics are process-local and reset on restart. Session IDs are
-  not authentication. No account data is accessed, no transfer is executed,
-  and no grievance is persisted.
-- Deterministic patterns can misclassify ambiguous language. Complex fallback
-  is eligibility metadata only; actual LLM calls remain zero.
-- Phase 4 can add synthetic identity/authentication and simulated banking
-  tools, but must preserve guardrail and local-first routing.
+  bound to authenticated identity where chat state is used, but never serve as
+  authentication credentials. All bank records and transfers are synthetic.
+- Deterministic patterns can misclassify ambiguous language. Actual external
+  LLM calls remain zero in automated tests; live configuration is unverified.
+- Phase 5 may add customer and operator UI over the documented contracts; it
+  must preserve guardrail and local-first routing.

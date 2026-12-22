@@ -1,6 +1,6 @@
 # Development Plan
 
-Phase 1, Phase 2, and Phase 3 are implemented in the current repository.
+Phases 1–4 are implemented in the current repository.
 Future work remains unimplemented and must preserve the deterministic guardrail
 boundary and local-first behavior.
 
@@ -25,15 +25,16 @@ boundary and local-first behavior.
   LLM-fallback-eligible status without making any LLM calls.
 - Add typed chat, category, calculator, and local metrics APIs.
 
-## Phase 4 — Authentication and simulated tools (next)
+## Phase 4 — Authentication and simulated tools (complete)
 
 - Add synthetic accounts, authentication, ownership checks, and strictly
-  simulated read/action tools. Add provider-independent LLM integration only
-  behind policy approval and safe timeouts. Never execute real transactions.
+  simulated read/action tools. Provider-independent LLM integration is limited
+  to policy-approved informational fallback. No real transactions execute.
 
 ## Phase 5 — Customer portal and protected console
 
-- Connect customer flows and build backend-protected operator functionality.
+- Connect customer flows and build the operator console over the protected
+  Phase 4 grievance and metrics APIs.
 
 ## Phase 6 — Audit and analytics
 
@@ -43,3 +44,14 @@ boundary and local-first behavior.
 
 - Build a labeled held-out dataset, measure actual routing/detection behavior,
   document limitations, and prepare the demonstration and review materials.
+
+## Phase 4 checkpoint
+
+Phase 4 adds local synthetic persistence, server-derived customer authorization,
+typed allowlisted tools, explicit simulated transfers, sanitized grievance
+records and operator review, demonstration product calculations, and an opt-in
+provider-independent informational fallback. See
+[Phase 4 architecture](architecture.md#phase-4-local-banking-prototype) and
+[Phase 4 traceability](requirements-traceability.md#phase-4-status). Remaining
+limitations include process-local sessions, synthetic rates, and no live
+provider verification. Phase 5 work must wait for review of this checkpoint.
