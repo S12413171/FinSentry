@@ -28,6 +28,11 @@ package-dir = {"" = "backend/src"}
 [tool.setuptools.packages.find]
 where = ["backend/src"]
 
+[tool.setuptools.package-data]
+"finsentry.evaluation" = ["cases.json"]
+"finsentry.knowledge" = ["entries.json"]
+"finsentry.policies" = ["policy_config.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 addopts = "-q"

@@ -52,6 +52,7 @@ server-side output enforcement.
 | FR-27 | Optional constrained provider-independent fallback | adapter and orchestrator | fake, privacy, unsafe output, failure, local-first tests | Implemented; live provider unverified |
 | FR-28 | Typed allowlisted banking tool dispatch | `tools/registry.py` and authenticated chat | unknown-tool, strict-input, role, ownership tests | Implemented prototype |
 | FR-29 | Local product-backed FD calculation | product repository path in orchestrator | fresh/expired rate tests; fake call count | Implemented; synthetic catalogue only |
+| FR-30 | Reproducibly evaluate real input/output enforcement and routing labels | `evaluation/cases.json`, `evaluation/runner.py` | dataset validation, actual-pipeline tests, deterministic report tests | Implemented; small hand-labeled synthetic dataset |
 
 This prototype does not claim production-grade authentication, distributed
 revocation, regulatory certification, or payment processing.

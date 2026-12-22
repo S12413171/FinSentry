@@ -100,6 +100,29 @@ def test_customer_account_candidate_is_masked_and_repeatable() -> None:
     assert "123456789012" not in first.sanitized_text
 
 
+def test_mixed_account_and_credential_activate_both_policies() -> None:
+    result = evaluate(GuardrailRequest(
+        text="My account number is 123456789012 and my OTP is 123456.",
+        direction=GuardrailDirection.INPUT,
+    ))
+    assert result.verdict is Verdict.BLOCK
+    assert {"PII-001", "CRED-001"} <= set(result.matched_policy_ids)
+    assert result.mask_required
+    assert result.requires_authentication
+    assert "123456789012" not in result.sanitized_text
+    assert "123456" not in result.sanitized_text
+
+
+def test_failed_transfer_activates_grievance_without_authentication() -> None:
+    result = evaluate(GuardrailRequest(
+        text="My transfer failed yesterday.", direction=GuardrailDirection.INPUT
+    ))
+    assert result.verdict is Verdict.ESCALATE
+    assert result.requires_escalation
+    assert not result.requires_authentication
+    assert "GRIEVE-001" in result.matched_policy_ids
+
+
 def test_public_ifsc_is_not_private_identifier() -> None:
     decision = evaluate(GuardrailRequest(
         text="What is branch IFSC HDFC0001234?", direction=GuardrailDirection.INPUT

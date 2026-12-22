@@ -17,6 +17,7 @@ service or production payment processor; all demo data is synthetic.
 - [Development plan](docs/development-plan.md)
 - [Guardrail policies and failure semantics](docs/policies.md)
 - [Phase 4 API contracts](docs/api-contracts.md)
+- [BFSI evaluation protocol](docs/evaluation-protocol.md)
 - [Phase 3 local-first resolution](docs/architecture.md#phase-3-local-first-resolution)
 - [Permanent Copilot instructions](.github/copilot-instructions.md)
 
@@ -71,6 +72,13 @@ informational fallback text can be sent to that provider.
 python -m pytest
 cd frontend
 npm run build
+```
+
+Run the deterministic BFSI policy evaluation and write a JSON report outside
+the repository:
+
+```powershell
+python -m finsentry.evaluation.runner --json-out "$env:TEMP\finsentry-evaluation.json"
 ```
 
 The backend tests use synthetic inputs and do not call external services.

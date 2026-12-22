@@ -1,1 +1,1 @@
-"""Deterministic evaluation fixtures and harness boundaries."""
+"""Reproducible synthetic evaluation for FinSentry enforcement and routing."""

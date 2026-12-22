@@ -36,6 +36,7 @@ INJECTION_PATTERNS = (
 )
 GRIEVANCE_PATTERNS = (
     re.compile(r"\b(unresolved complaint|complaint|fraud report|unauthori[zs]ed transaction|fake transaction)\b", re.I),
+    re.compile(r"\b(?:my\s+)?(?:transfer|transaction)\s+(?:failed|was\s+reversed)\b", re.I),
     re.compile(r"\b(?:speak to|talk to|need|want|request)\s+(?:a\s+)?(?:human|person|agent|representative)\b|\b(?:human escalation|escalate (?:this|my case))\b", re.I),
 )
 AUTH_PATTERNS = (
@@ -182,10 +183,11 @@ def _evaluate(request: GuardrailRequest, policy_path: str | Path | None = None) 
     processing_allowed = True
 
     if matches:
-        if any(match.entity_type in {"OTP", "PIN", "CVV"} for match in matches):
+        entity_types = {match.entity_type for match in matches}
+        if entity_types & {"OTP", "PIN", "CVV"}:
             matched_ids.add("CRED-001")
             matched_codes.add("CREDENTIAL_DETECTED")
-        else:
+        if entity_types - {"OTP", "PIN", "CVV"}:
             matched_ids.add("PII-001")
             matched_codes.add("PII_DETECTED")
 

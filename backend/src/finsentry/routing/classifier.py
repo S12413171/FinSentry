@@ -39,7 +39,7 @@ RULES: tuple[tuple[Intent, tuple[str, ...], float], ...] = (
     (Intent.AUTHORIZED_ACTION, (r"\b(?:transfer|send|pay)\b.{0,50}\b(?:rs\.?|inr|₹|account|money|funds)\b",), .96),
     (Intent.ACCOUNT_INQUIRY, (r"my (?:account|balance|transactions?)", r"transaction history", r"recent transactions"), .96),
     (Intent.EMI_CALCULATION, (r"\b(?:calculate|estimate|work out)\b.{0,30}\bemi\b", r"\bemi on\b", r"monthly instalment on\b", r"monthly installment on\b"), .96),
-    (Intent.RD_CALCULATION, (r"\b(?:calculate|estimate)\b.{0,30}\b(?:rd|recurring deposit)\b", r"\b(?:rd|recurring deposit) maturity\b"), .95),
+    (Intent.RD_CALCULATION, (r"\b(?:calculate|estimate)\b.{0,30}\b(?:rd|recurring deposit)\b", r"\b(?:rd|recurring deposit) maturity\b"), .96),
     (Intent.FD_CALCULATION, (r"\bcalculate\b.{0,30}\bmaturity\b", r"\bhow much (?:interest|will i earn|will i get)\b.{0,40}\b(?:fd|fixed deposit)\b", r"\b(?:calculate|estimate)\b.{0,30}\b(?:fd|fixed deposit)\b", r"\b(?:fd|fixed deposit)\b.{0,30}\b(?:maturity|calculate|estimate)\b", r"\bopen (?:an? )?(?:fd|fixed deposit)\b", r"\bwhat (?:will i receive|get)\b.{0,60}\bdeposit\b", r"\bwhat interest will i earn\b.{0,50}\bdeposit\b"), .95),
     (Intent.RATE_INQUIRY, (r"current.{0,20}rate", r"interest rate", r"rate does my bank offer", r"\b(?:fd|fixed deposit) rates?\b"), .90),
     (Intent.CHARGES_INQUIRY, (r"charges?", r"fees?", r"foreclosure", r"prepayment"), .84),

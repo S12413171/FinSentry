@@ -35,6 +35,8 @@ boundary and local-first behavior.
 
 - Connect customer flows and build the operator console over the protected
   Phase 4 grievance and metrics APIs.
+- Phase 5.1 establishes a reproducible synthetic guardrail and intent
+  evaluation before UI changes. See [the evaluation protocol](evaluation-protocol.md).
 
 ## Phase 6 — Audit and analytics
 

@@ -157,6 +157,16 @@ def test_deterministic_classifier_distinguishes_transfer_information_and_action(
     assert classify("My transfer failed yesterday.", repository).intent == Intent.COMPLAINT
 
 
+def test_rd_maturity_precedes_generic_fd_maturity_rule() -> None:
+    repository = KnowledgeRepository()
+    assert classify(
+        "Calculate RD maturity for Rs 1000 monthly at 6 percent for one year.", repository
+    ).intent == Intent.RD_CALCULATION
+    assert classify(
+        "Calculate FD maturity for Rs 200000 at 6.5 percent for 18 months.", repository
+    ).intent == Intent.FD_CALCULATION
+
+
 def test_classifier_distinguishes_emi_foreclosure_and_fraud() -> None:
     repository = KnowledgeRepository()
     assert classify("Calculate EMI on Rs 100000 at 9% for five years.", repository).intent == Intent.EMI_CALCULATION

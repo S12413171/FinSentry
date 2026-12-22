@@ -8,6 +8,26 @@ Updated: 2026-12-22
 - Phase 2 deterministic guardrails: complete; prior 139-test checkpoint retained.
 - Phase 3 local-first query resolution: implemented and verified.
 - Phase 4: complete for the documented single-process synthetic prototype; verified below.
+- Phase 5.1: reproducible deterministic evaluation implemented; measured misses are retained and documented.
+
+## Phase 5.1 evaluation
+
+- Dataset `finsentry-bfsi-2026-12-v1`: 57 hand-labeled synthetic cases across
+  input guardrails (24), output guardrails (14), and routing intent (19).
+- Input: verdict accuracy 23/24 (0.958); complete verdict-plus-policy-set
+  matches 22/24; policy micro precision/recall/F1 1.000/0.909/0.952; exact
+  policy-set accuracy 0.917.
+- Output: verdict accuracy 14/14 (1.000); complete verdict-plus-policy-set
+  matches 13/14; policy micro precision/recall/F1 1.000/0.952/0.976; exact
+  policy-set accuracy 0.929.
+- Routing intent accuracy: 18/19 (0.947). Identical metrics and failures were
+  reproduced by two CLI runs with different timestamps.
+- Measured misses: mixed PII plus credential cases omit `PII-001`; the input
+  phrase “My transfer failed yesterday” does not activate `GRIEVE-001`; and
+  “Calculate RD maturity ...” is classified as FD intent. No enforcement rules
+  were changed to improve these scores.
+- See [evaluation protocol](evaluation-protocol.md) for scoring, hashes,
+  reproduction and dataset limitations.
 
 ## Phase 4 implementation
 
@@ -64,7 +84,7 @@ This is not production banking/payment processing.
 ## Verification
 
 - `.venv\Scripts\python.exe -m compileall -q backend\src backend\tests`: passed.
-- `.venv\Scripts\python.exe -m pytest backend\tests`: 220 passed.
+- `.venv\Scripts\python.exe -m pytest backend\tests`: 227 passed after Phase 5.1 evaluation tests.
 - `.venv\Scripts\python.exe -m pip check`: no broken requirements.
 - `npm run build` from `frontend/`: passed.
 - `git diff --check`: passed.
