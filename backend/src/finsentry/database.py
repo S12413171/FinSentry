@@ -100,6 +100,17 @@ class SecurityEvent(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
+class GuardrailEvent(Base):
+    """Metadata-only record of chat input enforcement; never stores request text."""
+    __tablename__ = "guardrail_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(36), unique=True, index=True)
+    direction: Mapped[str] = mapped_column(String(12))
+    decision: Mapped[str] = mapped_column(String(20), index=True)
+    policy_version: Mapped[str] = mapped_column(String(100))
+    policy_ids: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+
 engine = create_engine(get_settings().database_url, connect_args={"check_same_thread": False} if get_settings().database_url.startswith("sqlite") else {})
 if get_settings().database_url.startswith("sqlite"):
     @event.listens_for(engine, "connect")

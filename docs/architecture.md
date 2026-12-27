@@ -55,16 +55,17 @@ finsentry/`: `policies`, `validators`, `guardrails`, `routing`, `knowledge`,
 `audit`, `analytics`, and `evaluation`. Module boundaries are code ownership
 and dependency boundaries, not independent services.
 
-The React application is under `frontend/`. Its `customer-portal` and
-`protected-compliance-console` areas are distinct UI entry points/scaffolds.
-Client-side presentation is never a substitute for server-side authentication
-and authorization.
+The React application is under `frontend/`. The Phase 5.2 customer portal is
+the frontend entry point and uses the existing customer APIs. A compliance
+operator console is a later phase. Client-side presentation is never a
+substitute for server-side authentication and authorization.
 
 ## Phase 1 runtime
 
 `GET /healthz` returns a typed, minimal liveness response. It does not expose
 configuration, customer data, database state, or security verdicts. The
-frontend is a static prototype with no live banking or compliance functionality.
+frontend began as a static prototype; Phase 5.2 provides a customer portal over
+local synthetic banking APIs, with no real payment or operator functionality.
 
 ## Local development and data
 

@@ -61,9 +61,33 @@ include product, tenure range, category, rate, compounding frequency, effective
 and review dates, source, and provenance (`DEMO_SYNTHETIC`). Expired products
 are excluded from chat calculations.
 
-`GET /api/v1/chat/metrics` requires a compliance operator bearer token. Validation
-errors have `SAFE_VALIDATION_ERROR`; auth uses `INVALID_CREDENTIALS` or
-`AUTH_REQUIRED`; authorization failures use `ROLE_DENIED`; unknown owned
-resources use non-enumerating not-found reason codes; provider and persistence
-failures return safe service-unavailable responses. Public errors do not echo
-submitted values.
+`GET /api/v1/chat/metrics` requires a compliance operator bearer token and
+includes `allowed_requests`, `masked_requests`, and
+`guardrail_blocked_requests` alongside routing counters. Validation errors have
+`SAFE_VALIDATION_ERROR`; auth uses `INVALID_CREDENTIALS` or `AUTH_REQUIRED`;
+authorization failures use `ROLE_DENIED`; unknown owned resources use
+non-enumerating not-found reason codes; provider and persistence failures
+return safe service-unavailable responses. Public errors do not echo submitted
+values.
+
+## Phase 5.3 operator monitoring endpoints
+
+All endpoints below require a `COMPLIANCE_OPERATOR` bearer token (`401` when
+unauthenticated, `403 ROLE_DENIED` for customers).
+
+- `GET /api/v1/operator/guardrail-events`: accepts optional `decision`
+  (`ALLOW`, `MASK`, `BLOCK`, `ESCALATE`, `REQUIRE_AUTH`), `policy_id`
+  (`^[A-Z0-9-]{1,40}$`), and `limit` (`1..200`). Returns metadata only
+  (`request_id`, `direction`, `decision`, `policy_version`, `policy_ids`,
+  `created_at`); never returns prompt text, credentials, tokens, or account IDs.
+- `GET /api/v1/operator/audit-events`: accepts optional `limit` (`1..200`).
+  Returns recent authentication events (`LOGIN_SUCCEEDED`, `LOGIN_FAILED`) and
+  grievance status transitions (`GRIEVANCE_STATUS_CHANGED`) with actor category,
+  without passwords, tokens, grievance descriptions, or account IDs.
+- `GET /api/v1/operator/system-health`: returns the minimal liveness payload
+  (`{"status":"ok","service":"finsentry"}`).
+- `GET /api/v1/operator/grievances`: validates optional `status` and `category`
+  query parameters (`422 SAFE_VALIDATION_ERROR` on invalid values).
+- `GET /api/v1/operator/grievances/{reference}`: returns sanitized description
+  and `status_history` attributed by role label (`SYSTEM`, `CUSTOMER`, or
+  `COMPLIANCE_OPERATOR`) rather than personal usernames.

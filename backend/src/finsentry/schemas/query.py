@@ -79,6 +79,9 @@ class CalculationResponse(BaseModel):
 class RoutingMetrics(BaseModel):
     total_requests: int
     locally_resolved: int
+    allowed_requests: int = 0
+    masked_requests: int = 0
+    guardrail_blocked_requests: int = 0
     clarification_requests: int
     authentication_required: int
     escalations: int

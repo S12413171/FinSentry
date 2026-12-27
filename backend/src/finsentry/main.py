@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import re
 import threading
-from finsentry.database import init_db, SessionLocal, User, Profile, Account, Transaction, Transfer, Grievance, GrievanceHistory, Product, SecurityEvent
+from finsentry.database import init_db, SessionLocal, User, Profile, Account, Transaction, Transfer, Grievance, GrievanceHistory, Product, SecurityEvent, GuardrailEvent
 from finsentry.authentication.service import hash_password, verify_password, sessions, _DUMMY_PASSWORD_HASH
 from finsentry.config import get_settings
 from finsentry.banking.service import confirm_transfer as execute_transfer, TransferFailure
@@ -41,7 +41,8 @@ from finsentry.schemas.banking import (
     LoginResponse, LogoutResponse, CurrentUserResponse, AccountListResponse,
     TransactionListResponse, TransferPreparationResponse, TransferConfirmationResponse,
     GrievanceResponse, GrievanceListResponse, OperatorGrievanceListResponse,
-    OperatorGrievanceDetailResponse, ProductListResponse,
+    OperatorGrievanceDetailResponse, ProductListResponse, GuardrailEventListResponse,
+    OperatorAuditEventListResponse,
 )
 
 app = FastAPI(
@@ -202,6 +203,10 @@ def grievance_detail(grievance_id: str, identity=Depends(auth_user)):
 @app.get("/api/v1/operator/grievances", response_model=OperatorGrievanceListResponse, tags=["operator"])
 def operator_grievance_list(status: str | None = None, category: str | None = None, identity=Depends(auth_user)):
     if identity[1]!="COMPLIANCE_OPERATOR": raise HTTPException(403,detail={"reason_code":"ROLE_DENIED"})
+    if status is not None and status not in {"SUBMITTED","UNDER_REVIEW","ESCALATED","RESOLVED"}:
+        raise HTTPException(422,detail={"reason_code":"SAFE_VALIDATION_ERROR"})
+    if category is not None and category not in {"SERVICE","TRANSACTION","FRAUD","OTHER"}:
+        raise HTTPException(422,detail={"reason_code":"SAFE_VALIDATION_ERROR"})
     with SessionLocal() as db:
         q=select(Grievance)
         if status: q=q.where(Grievance.status==status)
@@ -220,7 +225,8 @@ def operator_grievance_detail(grievance_id: str, identity=Depends(auth_user)):
         history_rows=[]
         for h in history:
             actor=db.get(User,h.actor_user_id) if h.actor_user_id else None
-            history_rows.append({"status":h.status,"changed_at":h.created_at,"actor":actor.username if actor else "SYSTEM"})
+            actor_label="SYSTEM" if actor is None else "COMPLIANCE_OPERATOR" if actor.role=="COMPLIANCE_OPERATOR" else "CUSTOMER"
+            history_rows.append({"status":h.status,"changed_at":h.created_at,"actor":actor_label})
         return {"reference":g.id,"category":g.category,"description":g.description,"status":g.status,"escalated":g.escalated,"account_id":account.public_ref if account else None,"status_history":history_rows}
 
 @app.post("/api/v1/operator/grievances/{grievance_id}/status", response_model=GrievanceResponse, tags=["operator"])
@@ -237,6 +243,48 @@ def operator_update_grievance(grievance_id: str, payload: GrievanceStatusInput, 
             return {"reference":g.id,"status":g.status,"escalated":g.escalated}
         except SQLAlchemyError as exc:
             db.rollback(); raise HTTPException(503,detail={"reason_code":"STATUS_UPDATE_FAILED"}) from exc
+
+@app.get("/api/v1/operator/guardrail-events", response_model=GuardrailEventListResponse, tags=["operator"])
+def operator_guardrail_events(decision: str | None = None, policy_id: str | None = None, limit: int = 100, identity=Depends(auth_user)):
+    if identity[1] != "COMPLIANCE_OPERATOR": raise HTTPException(403, detail={"reason_code":"ROLE_DENIED"})
+    if limit < 1 or limit > 200: raise HTTPException(422, detail={"reason_code":"SAFE_VALIDATION_ERROR"})
+    if decision is not None and decision not in {"ALLOW", "MASK", "BLOCK", "ESCALATE", "REQUIRE_AUTH"}:
+        raise HTTPException(422, detail={"reason_code":"SAFE_VALIDATION_ERROR"})
+    if policy_id is not None and not re.fullmatch(r"[A-Z0-9-]{1,40}", policy_id):
+        raise HTTPException(422, detail={"reason_code":"SAFE_VALIDATION_ERROR"})
+    with SessionLocal() as db:
+        query = select(GuardrailEvent)
+        if decision: query = query.where(GuardrailEvent.decision == decision)
+        if policy_id: query = query.where(GuardrailEvent.policy_ids.like(f"%|{policy_id}|%"))
+        rows = db.scalars(query.order_by(GuardrailEvent.created_at.desc()).limit(limit))
+        return {"events":[{"request_id":row.request_id,"direction":row.direction,"decision":row.decision,"policy_version":row.policy_version,"policy_ids":[value for value in row.policy_ids.split("|") if value],"created_at":row.created_at} for row in rows]}
+
+@app.get("/api/v1/operator/audit-events", response_model=OperatorAuditEventListResponse, tags=["operator"])
+def operator_audit_events(limit: int = 100, identity=Depends(auth_user)):
+    if identity[1] != "COMPLIANCE_OPERATOR": raise HTTPException(403, detail={"reason_code":"ROLE_DENIED"})
+    if limit < 1 or limit > 200: raise HTTPException(422, detail={"reason_code":"SAFE_VALIDATION_ERROR"})
+    with SessionLocal() as db:
+        events = []
+        security_rows = db.scalars(select(SecurityEvent).order_by(SecurityEvent.created_at.desc()).limit(limit))
+        for row in security_rows:
+            events.append({"event_id":f"SECURITY-{row.id}","event_type":row.event_type,"occurred_at":row.created_at,"reference_id":None,"status":None,"actor":"Authentication"})
+        history_rows = db.execute(
+            select(GrievanceHistory, Grievance.id, User.role)
+            .join(Grievance, Grievance.id == GrievanceHistory.grievance_id)
+            .outerjoin(User, User.id == GrievanceHistory.actor_user_id)
+            .order_by(GrievanceHistory.created_at.desc())
+            .limit(limit)
+        )
+        for history, reference, role in history_rows:
+            actor = "System" if role is None else "Compliance operator" if role == "COMPLIANCE_OPERATOR" else "Customer"
+            events.append({"event_id":f"GRIEVANCE-{history.id}","event_type":"GRIEVANCE_STATUS_CHANGED","occurred_at":history.created_at,"reference_id":reference,"status":history.status,"actor":actor})
+        events.sort(key=lambda event: event["occurred_at"].replace(tzinfo=timezone.utc) if event["occurred_at"].tzinfo is None else event["occurred_at"].astimezone(timezone.utc), reverse=True)
+        return {"events":events[:limit]}
+
+@app.get("/api/v1/operator/system-health", response_model=HealthResponse, tags=["operator"])
+def operator_system_health(identity=Depends(auth_user)) -> HealthResponse:
+    if identity[1] != "COMPLIANCE_OPERATOR": raise HTTPException(403, detail={"reason_code":"ROLE_DENIED"})
+    return health_check()
 
 @app.get("/api/v1/products", response_model=ProductListResponse, tags=["products"])
 def products():
@@ -287,7 +335,28 @@ def chat(payload: ChatRequest, authorization: str | None = Header(default=None))
         with chat_session_lock:
             if payload.session_id in chat_session_owners and chat_session_owners[payload.session_id]!=owner:
                 raise HTTPException(403,detail={"reason_code":"SESSION_OWNERSHIP_DENIED"})
-    outcome=query_service.chat(payload)
+    # The audit event contains enforcement metadata only. It intentionally omits
+    # customer text, credentials, session tokens, and account identifiers.
+    decision = evaluate(GuardrailRequest(text=payload.text, direction=GuardrailDirection.INPUT))
+    outcome=query_service.chat(payload, decision)
+    request_id = str(uuid4())
+    bounded_policies = []
+    used_len = 1
+    for pid in decision.matched_policy_ids:
+        addition = len(pid) + 1
+        if used_len + addition > 500:
+            break
+        bounded_policies.append(pid)
+        used_len += addition
+    try:
+        with SessionLocal.begin() as db:
+            db.add(GuardrailEvent(
+                id=str(uuid4()), request_id=request_id, direction="INPUT",
+                decision=decision.verdict.value, policy_version=decision.policy_version,
+                policy_ids="|" + "|".join(bounded_policies) + "|",
+            ))
+    except SQLAlchemyError as exc:
+        raise HTTPException(503, detail={"reason_code":"GUARDRAIL_AUDIT_UNAVAILABLE"}) from exc
     with chat_session_lock:
         if len(chat_session_owners)>=10000 and outcome.session_id not in chat_session_owners: chat_session_owners.pop(next(iter(chat_session_owners)))
         chat_session_owners[outcome.session_id]=owner

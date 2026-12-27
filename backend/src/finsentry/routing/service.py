@@ -19,6 +19,7 @@ from finsentry.routing.classifier import Intent, IntentClassification, classify
 from finsentry.routing.sessions import ConversationState, SessionStore
 from finsentry.schemas.contracts import (
     GuardrailDirection,
+    GuardrailDecision,
     GuardrailRequest,
     OutputEnforcementRequest,
     Verdict,
@@ -43,6 +44,8 @@ class RequestCounters:
         self._lock = threading.Lock()
         self._values = {
             "total_requests": 0, "locally_resolved": 0,
+            "allowed_requests": 0, "masked_requests": 0,
+            "guardrail_blocked_requests": 0,
             "clarification_requests": 0, "authentication_required": 0,
             "escalations": 0, "blocked_requests": 0,
             "unresolved_requests": 0, "llm_fallback_eligible": 0,
@@ -51,6 +54,15 @@ class RequestCounters:
             "successful_local_knowledge":0,"successful_local_calculators":0,
             "successful_authorized_tools":0,"output_blocked_provider_responses":0,
         }
+
+    def record_guardrail(self, verdict: str, mask_required: bool) -> None:
+        with self._lock:
+            if verdict in {"ALLOW", "MASK"}:
+                self._values["allowed_requests"] += 1
+            elif verdict == "BLOCK":
+                self._values["guardrail_blocked_requests"] += 1
+            if mask_required:
+                self._values["masked_requests"] += 1
 
     def record(self, route: str) -> None:
         with self._lock:
@@ -93,8 +105,9 @@ class QueryOrchestrator:
         self.counters = counters or RequestCounters()
         self.llm_adapter = llm_adapter or configured_adapter()
 
-    def chat(self, request: ChatRequest) -> ChatResponse:
-        guard = evaluate(GuardrailRequest(text=request.text, direction=GuardrailDirection.INPUT))
+    def chat(self, request: ChatRequest, guard: GuardrailDecision | None = None) -> ChatResponse:
+        guard = guard or evaluate(GuardrailRequest(text=request.text, direction=GuardrailDirection.INPUT))
+        self.counters.record_guardrail(guard.verdict.value, guard.mask_required)
         session_id, state = self.sessions.get(request.session_id)
         sanitized = guard.sanitized_input if guard.sanitized_input is not None else guard.sanitized_text
         classification = classify(sanitized, self.knowledge)
@@ -184,16 +197,43 @@ class QueryOrchestrator:
                 disclosures=(*result.assumptions,"Synthetic demonstration rate; not an actual bank quote.")
             return self._answer(response, source, classification, guard.verdict.value, "NONE", session_id, obligations=obligations, rate_provenance=provenance, required_disclosures=disclosures)
 
-        if intent == Intent.RATE_INQUIRY and re.search(r"\b(?:fd|fixed deposit)\b", sanitized, re.I):
+        rate_product = (
+            "FD" if re.search(r"\b(?:fd|fixed deposit)\b", sanitized, re.I)
+            else "RD" if re.search(r"\b(?:rd|recurring deposit)\b", sanitized, re.I)
+            else None
+        )
+        if intent == Intent.RATE_INQUIRY and rate_product:
+            if re.search(r"\bcurrent\b", sanitized, re.I):
+                answer = (
+                    f"We do not have a verified current rate from any bank for {rate_product} products. "
+                    "The local catalogue may contain fictional synthetic demonstration rates, "
+                    "but those are not verified bank rates and must not be mistaken for actual rates."
+                )
+                return self._answer(answer, "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id)
             try:
                 with SessionLocal() as db:
-                    rows=list(db.scalars(select(Product).where(Product.kind=="FD",Product.effective_date<=date.today().isoformat(),Product.review_date>=date.today().isoformat())))
+                    rows=list(db.scalars(select(Product).where(Product.kind==rate_product,Product.effective_date<=date.today().isoformat(),Product.review_date>=date.today().isoformat())))
                 if rows:
                     rates=sorted({p.annual_rate for p in rows})
-                    answer="Synthetic demonstration FD rates currently available in this catalogue: "+", ".join(f"{r}% p.a." for r in rates)+". Fictional demonstration rates; not actual bank rates."
-                    return self._answer(answer,"LOCAL_KNOWLEDGE",classification,guard.verdict.value,"NONE",session_id,rate_provenance="DEMO_SYNTHETIC; FinSentry fictional demonstration catalogue.",required_disclosures=("Fictional demonstration rates; not actual bank rates.",))
+                    rate_text = ", ".join(f"{rate}% p.a." for rate in rates)
+                    answer = (
+                        f"We do not have a verified current rate from any bank for {rate_product} products. "
+                        f"The local catalogue contains fictional synthetic demonstration {rate_product} rates of {rate_text}; "
+                        "these are not actual bank rates."
+                    )
+                    return self._answer(
+                        answer, "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id,
+                        rate_provenance=f"DEMO_SYNTHETIC; FinSentry fictional demonstration {rate_product} catalogue.",
+                        required_disclosures=("not actual bank rates.",),
+                    )
             except Exception:
                 pass
+            answer = (
+                f"We do not have a verified current rate from any bank for {rate_product} products. "
+                f"The local catalogue may contain a fictional synthetic demonstration rate, but no current {rate_product} rate is available there. "
+                "Any catalogue rate is fictional and must not be mistaken for an actual bank rate."
+            )
+            return self._answer(answer, "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id)
         match = self.knowledge.lookup(sanitized, intent="rate_inquiry" if intent == Intent.RATE_INQUIRY else None)
         if match and match.confidence >= .65:
             return self._answer(match.entry.answer, "LOCAL_KNOWLEDGE", classification, guard.verdict.value, "NONE", session_id, obligations=obligations, entry=match.entry)

@@ -1,73 +1,141 @@
+import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { api, ApiError } from "./api";
+import type { CurrentUser } from "./api";
 import CustomerPortal from "./areas/customer-portal/CustomerPortal";
-import ProtectedComplianceConsole from "./areas/protected-compliance-console/ProtectedComplianceConsole";
+import LoginScreen from "./areas/customer-portal/LoginScreen";
+import OperatorConsole from "./areas/operator-console/OperatorConsole";
+import OperatorLoginScreen from "./areas/operator-console/OperatorLoginScreen";
+
+type Session = { token: string; expiresAt: number };
+const CUSTOMER_SESSION_KEY = "finsentry.customer.session.v1";
+const OPERATOR_SESSION_KEY = "finsentry.operator.session.v1";
+const IS_OPERATOR_ROUTE = window.location.pathname === "/operator" || window.location.pathname.startsWith("/operator/");
+const SESSION_KEY = IS_OPERATOR_ROUTE ? OPERATOR_SESSION_KEY : CUSTOMER_SESSION_KEY;
+
+function storedSession(key: string): Session | null {
+  try {
+    const saved = sessionStorage.getItem(key);
+    if (!saved) return null;
+    const value = JSON.parse(saved) as Session;
+    if (!value.token || value.expiresAt <= Date.now()) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return value;
+  } catch {
+    sessionStorage.removeItem(key);
+    return null;
+  }
+}
+
+function messageFor(error: unknown) {
+  return error instanceof ApiError
+    ? error.message
+    : "The request could not be completed. Please try again.";
+}
 
 export default function App() {
-  return (
-    <main className="min-h-screen bg-ivory text-ink">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <a className="flex items-center gap-3 no-underline" href="/">
-            <span className="grid size-10 place-items-center rounded-full bg-forest text-lg font-semibold text-ivory">
-              F
-            </span>
-            <span>
-              <span className="block font-semibold tracking-tight text-forest">
-                FinSentry
-              </span>
-              <span className="block text-xs text-muted">
-                Deterministic guardrails
-              </span>
-            </span>
-          </a>
-          <span className="rounded-full border border-brass/50 px-3 py-1 text-xs font-medium text-forest">
-            Foundation prototype
-          </span>
-        </div>
-      </header>
+  const [session, setSession] = useState<Session | null>(() => storedSession(SESSION_KEY));
+  const [user, setUser] = useState<CurrentUser | null>(null);
+  const [checking, setChecking] = useState(Boolean(session));
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [notice, setNotice] = useState("");
 
-      <div className="mx-auto grid max-w-6xl gap-12 px-6 py-12 md:grid-cols-[minmax(0,1.3fr)_minmax(250px,0.7fr)] md:py-20">
-        <section aria-labelledby="welcome-heading">
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-brass">
-            Local-first resolution · Explicit policy boundaries
-          </p>
-          <h1
-            className="max-w-2xl font-serif text-4xl leading-tight tracking-tight text-forest md:text-6xl"
-            id="welcome-heading"
-          >
-            Financial conversations, grounded in deterministic controls.
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-muted">
-            FinSentry is reusable guardrail middleware for BFSI conversational
-            systems. This repository is at its foundation stage; no banking
-            actions or security decisions are implemented in this prototype.
-          </p>
-          <div className="mt-10 border-l-2 border-brass pl-5">
-            <p className="font-medium text-forest">
-              Resolve locally before considering a model
-            </p>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Verified knowledge, deterministic calculators, clarification,
-              then authorized tools. An external LLM is a later, policy-gated
-              option, never a source of security verdicts.
-            </p>
-          </div>
-        </section>
+  const clearSession = useCallback((reason = "") => {
+    sessionStorage.removeItem(SESSION_KEY);
+    setSession(null);
+    setUser(null);
+    setChecking(false);
+    setNotice(reason);
+  }, []);
 
-        <aside className="self-start border-t border-line pt-5">
-          <p className="text-sm font-semibold text-forest">Scaffolded areas</p>
-          <div className="mt-5 space-y-5">
-            <CustomerPortal />
-            <ProtectedComplianceConsole />
-          </div>
-        </aside>
-      </div>
+  useEffect(() => {
+    const expire = () => clearSession("Your session ended. Sign in again to continue.");
+    window.addEventListener("finsentry:session-expired", expire);
+    return () => window.removeEventListener("finsentry:session-expired", expire);
+  }, [clearSession]);
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-5 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>FinSentry · Local development prototype</span>
-          <span>Synthetic content only · No compliance claim is made</span>
-        </div>
-      </footer>
-    </main>
-  );
+  useEffect(() => {
+    if (!session) return;
+    let mounted = true;
+    const remaining = session.expiresAt - Date.now();
+    if (remaining <= 0) {
+      clearSession("Your session expired. Please sign in again.");
+      return;
+    }
+    const timer = window.setTimeout(
+      () => clearSession("Your session expired. Please sign in again."),
+      remaining,
+    );
+    api.me(session.token)
+      .then((current) => {
+        if (!mounted) return;
+        const expectedRole = IS_OPERATOR_ROUTE ? "COMPLIANCE_OPERATOR" : "CUSTOMER";
+        if (current.role !== expectedRole) {
+          clearSession(IS_OPERATOR_ROUTE ? "This account does not have compliance operator access." : "This is the customer portal. Operator access is separate.");
+          return;
+        }
+        setUser(current);
+        setChecking(false);
+      })
+      .catch((error: unknown) => {
+        if (!mounted || (error instanceof ApiError && error.status === 401)) return;
+        clearSession(messageFor(error));
+      });
+    return () => {
+      mounted = false;
+      window.clearTimeout(timer);
+    };
+  }, [session, clearSession]);
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (signingIn) return;
+    setSigningIn(true);
+    setLoginError("");
+    setNotice("");
+    const form = new FormData(event.currentTarget);
+    const username = String(form.get("username") ?? "").trim();
+    const password = String(form.get("password") ?? "");
+    try {
+      const result = await api.login(username, password);
+      const expectedRole = IS_OPERATOR_ROUTE ? "COMPLIANCE_OPERATOR" : "CUSTOMER";
+      if (result.role !== expectedRole) {
+        await api.logout(result.access_token).catch(() => undefined);
+        setLoginError(IS_OPERATOR_ROUTE ? "This account does not have compliance operator access." : "Operator accounts must sign in through the separate compliance console.");
+        return;
+      }
+      const next = {
+        token: result.access_token,
+        expiresAt: Date.now() + result.expires_in * 1000,
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
+      setChecking(true);
+      setSession(next);
+    } catch (error) {
+      setLoginError(messageFor(error));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function signOut() {
+    const current = session;
+    clearSession("You are signed out.");
+    if (current) await api.logout(current.token).catch(() => undefined);
+  }
+
+  if (checking) {
+    return <main className="session-check"><div className="session-check__seal">F</div><span className="eyebrow">{IS_OPERATOR_ROUTE ? "COMPLIANCE OPERATOR SESSION" : "SECURE CUSTOMER SESSION"}</span><p>Checking your sign-in…</p></main>;
+  }
+  if (!session || !user) {
+    return IS_OPERATOR_ROUTE
+      ? <OperatorLoginScreen onSubmit={signIn} pending={signingIn} error={loginError} notice={notice} />
+      : <LoginScreen onSubmit={signIn} pending={signingIn} error={loginError} notice={notice} />;
+  }
+  return IS_OPERATOR_ROUTE
+    ? <OperatorConsole token={session.token} onSignOut={signOut} />
+    : <CustomerPortal token={session.token} user={user} onSignOut={signOut} />;
 }

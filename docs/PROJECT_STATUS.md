@@ -1,6 +1,6 @@
 # FinSentry project status
 
-Updated: 2026-12-22
+Updated: 2026-12-27
 
 ## Phase status
 
@@ -8,24 +8,22 @@ Updated: 2026-12-22
 - Phase 2 deterministic guardrails: complete; prior 139-test checkpoint retained.
 - Phase 3 local-first query resolution: implemented and verified.
 - Phase 4: complete for the documented single-process synthetic prototype; verified below.
-- Phase 5.1: reproducible deterministic evaluation implemented; measured misses are retained and documented.
+- Phase 5.1: reproducible deterministic evaluation complete; all 57 cases passed at the pushed checkpoint.
+- Phase 5.2: premium customer portal implemented and browser-verified against
+  existing backend APIs.
+- Phase 5.3: compliance operator console (`/operator`) complete for the local
+  single-process synthetic prototype; backend tests, dependency check,
+  frontend production build, and live browser verification pass.
 
 ## Phase 5.1 evaluation
 
 - Dataset `finsentry-bfsi-2026-12-v1`: 57 hand-labeled synthetic cases across
   input guardrails (24), output guardrails (14), and routing intent (19).
-- Input: verdict accuracy 23/24 (0.958); complete verdict-plus-policy-set
-  matches 22/24; policy micro precision/recall/F1 1.000/0.909/0.952; exact
-  policy-set accuracy 0.917.
-- Output: verdict accuracy 14/14 (1.000); complete verdict-plus-policy-set
-  matches 13/14; policy micro precision/recall/F1 1.000/0.952/0.976; exact
-  policy-set accuracy 0.929.
-- Routing intent accuracy: 18/19 (0.947). Identical metrics and failures were
-  reproduced by two CLI runs with different timestamps.
-- Measured misses: mixed PII plus credential cases omit `PII-001`; the input
-  phrase “My transfer failed yesterday” does not activate `GRIEVE-001`; and
-  “Calculate RD maturity ...” is classified as FD intent. No enforcement rules
-  were changed to improve these scores.
+- Input guardrails: 24/24 cases passed.
+- Output guardrails: 14/14 cases passed.
+- Routing intent: 19/19 cases passed.
+- Two evaluation runs produced identical metrics and failures at the pushed
+  Phase 5.1 checkpoint.
 - See [evaluation protocol](evaluation-protocol.md) for scoring, hashes,
   reproduction and dataset limitations.
 
@@ -59,6 +57,78 @@ process-local and restart-revoked; no migration framework or distributed
 revocation is provided. Product rates are demonstration data, not live quotes.
 This is not production banking/payment processing.
 
+## Phase 5.2 customer portal
+
+- Replaced the frontend scaffold with a customer-only responsive portal. It
+  uses `POST /api/v1/auth/login`, `GET /api/v1/auth/me`, and
+  `POST /api/v1/auth/logout`; the opaque bearer token is held in
+  `sessionStorage` until server-provided expiry and cleared on expiry or
+  authenticated 401 responses. Operator accounts are rejected from this UI.
+- Account balances and recent transactions use authenticated customer routes.
+  Account references are masked; balances and activity are rendered only from
+  backend responses.
+- The assistant opens on a full prompt-discovery workspace with account,
+  deposit, loan/EMI, payment, and complaint/support categories. Suggested
+  questions submit to `POST /api/v1/chat`; the returned conversation session
+  ID is preserved across portal navigation, with user-facing routing/workflow
+  metadata. Shift+Enter supports multiline questions and failed requests can
+  be retried.
+- The login screen explains customer access, shows the default seeded customer
+  demo credential with an override caveat, provides password visibility and
+  pending states, and identifies compliance access as a Phase 5.3 console.
+- Transfer preparation and explicit confirmation use the existing transfer
+  endpoints. The UI reports the backend response and labels it simulated.
+- Grievance creation, customer-owned lists, and status detail use existing
+  customer grievance routes. No operator console is part of this phase.
+- No profile endpoint or recipient directory exists. The username from
+  `/auth/me` is used for the greeting; transfer destinations can be selected
+  from the customer’s own listed accounts or entered as a supplied opaque
+  reference for backend validation.
+- Frontend production build passed; the complete backend suite passed 233
+  tests (including Phase 5.3 authorization, ownership, filter validation,
+  session-expiry, and audit-hygiene tests) and `pip check` reported no broken
+  requirements.
+- Live browser verification completed across both `/` (customer portal) and
+  `/operator` (compliance console); see Phase 5.3 below.
+
+## Phase 5.3 compliance operator console
+
+- Added dedicated operator sign-in and restricted workspace at `/operator`
+  backed by `COMPLIANCE_OPERATOR` server-side role checks and a separate
+  `sessionStorage` key from the customer portal.
+- Added metadata-only `guardrail_events` persistence for chat input
+  enforcement (`request_id`, `direction`, `decision`, `policy_version`,
+  bounded `policy_ids`, timestamp) with no prompts, credentials, bearer tokens,
+  or account identifiers.
+- Extended routing metrics with `allowed_requests`, `masked_requests`, and
+  `guardrail_blocked_requests`.
+- Added operator-only endpoints: `GET /api/v1/operator/guardrail-events`
+  (filterable by `decision`, `policy_id`, `limit`),
+  `GET /api/v1/operator/audit-events` (authentication events and grievance
+  status transitions without passwords, tokens, descriptions, or account IDs),
+  and `GET /api/v1/operator/system-health`.
+- Hardened `GET /api/v1/operator/grievances` query-parameter validation and
+  replaced username exposure in `GET /api/v1/operator/grievances/{id}` status
+  history with role labels (`SYSTEM`, `CUSTOMER`, `COMPLIANCE_OPERATOR`).
+- Fixed operator console filter isolation so Guardrail monitoring filters do
+  not overwrite Overview's recent activity feed, fixed mobile sign-out access
+  in the operator topbar, added workspace-neutral `ROLE_DENIED` and operator
+  reason-code error messages, fixed the operator session-checking label, and
+  fixed `.login-principles` stacked label display at tablet/mobile widths.
+- Live browser verification passed across all 16 checks on desktop (`1280x800`)
+  and mobile (`390x844`) with zero console errors: customer and operator role
+  rejection, customer Overview/Assistant (6 live chat requests covering ALLOW,
+  REQUIRE_AUTH, MASK, BLOCK, ESCALATE, and FD calculator)/scroll/preservation/
+  simulated transfer prepare-close-confirm/grievance submission, operator
+  Overview/Guardrail filtering/Grievance review & audited `UNDER_REVIEW`
+  transition/Audit history filtering/System health/mobile sign-out.
+- Also verified chatbot failure handling when stopping the backend (`POST
+  /api/v1/chat -> HTTP 500`, safe alert + `Retry` button, no duplicate user
+  bubble) and post-restart session expiry (`Retry -> HTTP 401`, session cleared
+  with sign-in notice). Mocked request-abort/artificial-delay interception is
+  not supported by the built-in browser tool, so sub-100ms in-flight spinner
+  capture remains unverified in browser automation.
+
 ## Phase 3 implementation
 
 - Structured JSON knowledge entries cover FD, RD, savings/current accounts,
@@ -83,17 +153,24 @@ This is not production banking/payment processing.
 
 ## Verification
 
-- `.venv\Scripts\python.exe -m compileall -q backend\src backend\tests`: passed.
-- `.venv\Scripts\python.exe -m pytest backend\tests`: 227 passed after Phase 5.1 evaluation tests.
-- `.venv\Scripts\python.exe -m pip check`: no broken requirements.
-- `npm run build` from `frontend/`: passed.
-- `git diff --check`: passed.
-- Phase 4 isolated tests cover customer/operator IDOR, session expiry/logout,
-  authenticated chat tools, complaint redaction and status history, product
-  freshness and local FD calculation, LLM fake/privacy/failure paths, file-backed
-  concurrent transfer confirmation, idempotency, and injected rollback.
+- `.\.venv\Scripts\python.exe -m pytest -q`: 233 passed (with 2 FastAPI
+  `on_event` deprecation warnings).
+- `.\.venv\Scripts\python.exe -m pip check`: no broken requirements found.
+- `npm --prefix frontend run build`: passed (`tsc -b && vite build`).
+- `git diff --check`: passed (LF/CRLF line-ending notices only).
+- Live browser verification: passed across `/` (customer portal) and `/operator`
+  (compliance operator console) on desktop (`1280x800`) and mobile (`390x844`)
+  with zero console errors.
+- Phase 4/5.3 isolated tests cover customer/operator IDOR, customer cannot
+  access operator endpoints, operator cannot bypass customer ownership or
+  execute transfers/customer chats, invalid filter parameter rejection (422),
+  session expiry/logout, authenticated chat tools, complaint redaction and
+  role-only status history, guardrail metadata-only recording without prompt
+  or token leakage, product freshness and local FD/RD calculation, LLM
+  fake/privacy/failure paths, file-backed concurrent transfer confirmation,
+  idempotency, and injected rollback.
 
-## Limitations and next phase
+## Limitations and remaining caveats
 
 - Knowledge text is educational, not affiliated with a bank. RBI-linked system
   content is limited to cited source summaries; no institution rate or charge
@@ -101,10 +178,15 @@ This is not production banking/payment processing.
 - Calculators are estimates: FD uses nominal periodic compounding; RD assumes
   end-of-month payments and an equivalent monthly rate; EMI assumes fixed-rate
   monthly amortization. Contract terms and lender schedules can differ.
-- Sessions and metrics are process-local and reset on restart. Session IDs are
-  bound to authenticated identity where chat state is used, but never serve as
-  authentication credentials. All bank records and transfers are synthetic.
+- Sessions and chat metrics are process-local and reset on restart. Session IDs
+  are bound to authenticated identity where chat state is used, but never serve
+  as authentication credentials. All bank records and transfers are synthetic.
 - Deterministic patterns can misclassify ambiguous language. Actual external
   LLM calls remain zero in automated tests; live configuration is unverified.
-- Phase 5 may add customer and operator UI over the documented contracts; it
-  must preserve guardrail and local-first routing.
+- Vite dev proxy targets `http://127.0.0.1:8001`; start uvicorn with `--port
+  8001` for local development.
+- FastAPI `@app.on_event("startup")` emits a deprecation warning (lifespan
+  handler recommended in a future cleanup).
+- Built-in browser automation does not support request aborting/delaying, so
+  the transient in-flight chat loading indicator and mocked `NETWORK_ERROR`
+  retry recovery were not captured under artificial latency.

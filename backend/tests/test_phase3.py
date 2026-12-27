@@ -268,6 +268,15 @@ def test_rate_inquiry_reports_absence_of_verified_bank_rate() -> None:
     assert result.rate_provenance is None
 
 
+def test_current_rd_rate_inquiry_distinguishes_demo_catalogue_from_bank_rates() -> None:
+    result = QueryOrchestrator().chat(ChatRequest(text="What is the current RD rate?"))
+    assert result.routing_source == "LOCAL_KNOWLEDGE"
+    assert "do not have a verified current rate" in result.response
+    assert "fictional synthetic demonstration rates" in result.response
+    assert "not verified bank rates" in result.response
+    assert result.rate_provenance is None
+
+
 def test_masked_sensitive_context_cannot_become_llm_fallback() -> None:
     result = QueryOrchestrator().chat(ChatRequest(
         text="Analyze in detail this customer account number 123456789012 and the banking options."

@@ -4,11 +4,22 @@ FinSentry is a new project for deterministic guardrails and adaptive query
 resolution in BFSI conversational systems. Its primary product is reusable
 guardrail middleware; the banking chatbot is a demonstration client.
 
-Phases 1–4 are implemented. Phase 4 adds a local SQLite synthetic banking
+Phases 1–5.3 are implemented as a local demonstration. Phase 4 adds a local SQLite synthetic banking
 prototype, server-side sessions, account ownership checks, simulated transfers,
 grievance persistence, demonstration products, and an optional informational
 LLM adapter. LLM processing is disabled by default. This is not a real bank
 service or production payment processor; all demo data is synthetic.
+
+The responsive customer portal (`/`) connects to the existing authenticated
+account, transaction, chat, transfer, and grievance APIs. Transfers require a
+separate explicit confirmation and are synthetic only. The separate compliance
+operator console (`/operator`) requires a `COMPLIANCE_OPERATOR` session and
+provides live routing metrics, metadata-only guardrail event monitoring,
+grievance review and audited status transitions, audit history, and system
+health checks. Both workspaces have been verified against the live backend in a
+browser along with the backend test suite, dependency check, and frontend
+production build. See [project status](docs/PROJECT_STATUS.md) and the
+[customer portal smoke checklist](docs/customer-portal-smoke-test.md).
 
 ## Architecture and project plan
 
@@ -34,10 +45,11 @@ Prerequisites: Python 3.11 or newer, Node.js 20 or newer, and npm.
    .\.venv\Scripts\Activate.ps1
    python -m pip install --upgrade pip
    python -m pip install -e ".[dev]"
-   python -m uvicorn finsentry.main:app --reload
+   python -m uvicorn finsentry.main:app --host 127.0.0.1 --port 8001 --reload
    ```
 
-   The health endpoint is `http://127.0.0.1:8000/healthz`.
+   The health endpoint is `http://127.0.0.1:8001/healthz` (matching the Vite
+   development proxy in `frontend/vite.config.ts`).
 3. In another terminal, run the frontend:
 
    ```powershell

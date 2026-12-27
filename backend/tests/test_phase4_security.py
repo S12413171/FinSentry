@@ -80,6 +80,7 @@ def test_product_backed_fd_query_uses_fresh_synthetic_rate_and_zero_llm(tmp_path
     monkeypatch.setattr("finsentry.routing.service.SessionLocal",factory)
     with factory.begin() as db:
         db.add(Product(id="fd-demo",name="Demo FD",kind="FD",annual_rate="6.50",provenance="DEMO_SYNTHETIC",effective_date="2026-01-01",review_date="2027-01-01",tenure_min_months=1,tenure_max_months=60,customer_category="ALL",compounding_frequency=4,source="FinSentry demo dataset"))
+        db.add(Product(id="rd-demo",name="Demo RD",kind="RD",annual_rate="6.25",provenance="DEMO_SYNTHETIC",effective_date="2026-01-01",review_date="2027-01-01",tenure_min_months=1,tenure_max_months=60,customer_category="ALL",compounding_frequency=4,source="FinSentry demo dataset"))
     from finsentry.routing.service import QueryOrchestrator
     from finsentry.llm_adapters.provider import FakeAdapter
     from finsentry.schemas.query import ChatRequest
@@ -91,6 +92,12 @@ def test_product_backed_fd_query_uses_fresh_synthetic_rate_and_zero_llm(tmp_path
     assert result.actual_llm_calls==0 and fake.calls==0
     rates=service.chat(ChatRequest(text="What are the FD rates?"))
     assert rates.routing_source=="LOCAL_KNOWLEDGE" and "6.50%" in rates.response and "DEMO_SYNTHETIC" in rates.rate_provenance
+    assert "do not have a verified current rate" in rates.response
+    assert "not actual bank rates" in rates.response
+    rd_rates=service.chat(ChatRequest(text="What are the RD rates?"))
+    assert rd_rates.routing_source=="LOCAL_KNOWLEDGE" and "6.25%" in rd_rates.response and "DEMO_SYNTHETIC" in rd_rates.rate_provenance
+    assert "do not have a verified current rate" in rd_rates.response
+    assert "not actual bank rates" in rd_rates.response
     longer=service.chat(ChatRequest(text="Calculate FD maturity for Rs 2 lakh over 18 months."))
     assert longer.routing_source=="LOCAL_CALCULATOR" and "18 months" in longer.response and "6.50%" in longer.response
     missing_tenure=service.chat(ChatRequest(text="What interest will I earn if I deposit Rs 3 lakh?"))
